@@ -178,7 +178,7 @@ class TestPublicRsiJvgRunner(unittest.TestCase):
             self.assertTrue(out.exists())
 
         wf = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "public-rsi-jvg.yml").read_text(encoding="utf-8")
-        self.assertIn("timeout-minutes: 120", wf)
+        self.assertIn("timeout-minutes: 250", wf)
         self.assertIn("github.actor == github.repository_owner", wf)
         self.assertIn("cli.privacy_check", wf)
         self.assertNotIn("investment-red-team-" + "private", wf)
