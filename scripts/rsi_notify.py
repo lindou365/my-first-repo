@@ -1,6 +1,6 @@
 """RSI-JVG 執行結果推播：GitHub Issue 留言（必送）＋ Discord／LINE（有設定 secret 才送）。
 
-GitHub 會把留言寄成 Email；Issue 標題含 [晨報推送]，供收件端的轉發規則辨識。
+GitHub 會把留言寄成 Email；Issue 標題含 [豆花晨報推送]，供收件端的轉發規則辨識。
 僅使用標準函式庫；只輸出版本、耗時、模型等彙總，不含個資。
 """
 from __future__ import annotations
@@ -12,7 +12,7 @@ import sys
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-TITLE = "[晨報推送] RSI-JVG 每日結果"
+TITLE = "[豆花晨報推送] RSI-JVG 每日結果"
 API = "https://api.github.com"
 
 
