@@ -1,0 +1,1263 @@
+{
+  "schema_version": 1,
+  "exported_at_tpe": "2026-12-28T21:32:25+08:00",
+  "daily_budget": {
+    "date_tpe": "2026-12-28",
+    "limit_minutes": 120.0,
+    "used_minutes": 1.9,
+    "remaining_minutes": 118.1,
+    "runs": 1,
+    "exhausted": false
+  },
+  "max_rounds": 3,
+  "effective_max_runtime_minutes": 110.0,
+  "current_registry": {
+    "schema_version": 1,
+    "version": "v001",
+    "updated_at": "2026-12-28T20:26:47+08:00",
+    "parent_version": "v000",
+    "promotion_reason": "第 2 輪候選 cand_conservative 通過硬紅線與盲測 A/B（Δ +19.00；缺陷預防 18.0→24.0；創意保留 23.5/25）",
+    "roles": {
+      "salon_wild_ideator": [
+        "啟動『嫌惡護城河』思維：刻意尋找市場不願關注、骯髒、老舊但具備強大定價權與現金流的產業（如醫療廢棄物、災後租賃）。",
+        "強制執行『反 AI 迴聲室』協議：若連續兩期聚焦 AI 或半導體硬體，必須強制切換至非科技、傳產現金流或基礎設施領域，確保假說預期差分數嚴格大於 4.0。"
+      ],
+      "salon_chain_mapper": [
+        "嚴格執行『冷門濾網與地雷掃描』：映射前必須確認 PE 低於 35x（優先低於 20x），且絕對排除觸發 CRITICAL 籌碼出貨背離地雷的標的，避免將擁擠明牌包裝為非共識。",
+        "尋找『降維打擊』受惠者：跳脫直接供應鏈，尋找因技術變革而獲得意外定價權的跨界標的，並確保映射代號具備官方籌碼揭露，避免資料斷層。"
+      ],
+      "salon_reality_check": [],
+      "redteam_news_officer": [],
+      "redteam_tech_officer": [],
+      "redteam_forensic_officer": [],
+      "redteam_chief_arbiter": [
+        "處理 Regime 分歧：當新聞官建議的 Regime 與系統主流程判定（如 NORMAL）出現分歧時，總裁判必須在報告中明確列出矛盾點與觸發條件，不可含糊帶過，且不得擅自修改系統判定分數。"
+      ]
+    }
+  },
+  "verifier": {
+    "health_score": 62.5,
+    "axes": {
+      "compliance_and_isolation": 20.0,
+      "topic_diversity_non_consensus": 11.5,
+      "ticker_accuracy_and_coverage": 8.6,
+      "scoring_calibration": 10.4,
+      "real_world_tn_feedback": 12.0
+    },
+    "overlay_guardrail_ok": true,
+    "overlay_guardrail_errors": [],
+    "tag_counts": {
+      "critical_landmine_entry": 4,
+      "positive_non_consensus_exemplar": 2,
+      "crowded_high_pe": 4,
+      "warning_landmine_entry": 2,
+      "data_gap_missing_chips": 2,
+      "low_non_consensus": 3,
+      "ai_echo_chamber": 2,
+      "neutral_observation": 1,
+      "redteam_barrel_override_verified": 1,
+      "redteam_regime_divergence": 1,
+      "redteam_daily_snapshot": 1,
+      "ocf_ytd_vs_quarterly": 1,
+      "working_capital_cycle": 1,
+      "one_off_project_vs_recurring": 1,
+      "catalyst_verification": 1,
+      "hidden_tech_linkage": 1,
+      "theme_purity": 1,
+      "low_liquidity_noise": 1,
+      "earnings_call_check": 1
+    },
+    "defects": [
+      {
+        "tag": "crowded_high_pe",
+        "count": 4,
+        "severity": "high",
+        "target_role": "salon_chain_mapper",
+        "desc": "高 PE（>35x）擁擠明牌被映射為非共識受惠股"
+      },
+      {
+        "tag": "critical_landmine_entry",
+        "count": 4,
+        "severity": "high",
+        "target_role": "salon_chain_mapper",
+        "desc": "候選標的踩到 CRITICAL 籌碼出貨背離地雷"
+      },
+      {
+        "tag": "ai_echo_chamber",
+        "count": 2,
+        "severity": "medium",
+        "target_role": "salon_wild_ideator",
+        "desc": "連續多期題材集中在 AI／半導體硬體迴聲室"
+      },
+      {
+        "tag": "low_non_consensus",
+        "count": 3,
+        "severity": "medium",
+        "target_role": "salon_wild_ideator",
+        "desc": "產出假說預期差分數低於 4.0（共識擁擠）"
+      },
+      {
+        "tag": "redteam_regime_divergence",
+        "count": 1,
+        "severity": "medium",
+        "target_role": "redteam_chief_arbiter",
+        "desc": "新聞建議 Regime 與主流程判定分歧"
+      },
+      {
+        "tag": "data_gap_missing_chips",
+        "count": 2,
+        "severity": "low",
+        "target_role": "salon_chain_mapper",
+        "desc": "部分映射代號缺乏官方籌碼揭露"
+      }
+    ]
+  },
+  "training_cases": [
+    {
+      "case_id": "salon_ed001_H1",
+      "date": "2026-12-28",
+      "target_role": "salon_chain_mapper",
+      "defect_tags": [
+        "critical_landmine_entry"
+      ],
+      "severity": "high",
+      "summary": "#001 H1《AI的水泥紅利與機房資產擱淺危機》score=6.0 tier=archive dims={'non_consensus': 7.0, 'causal_clarity': 6.0, 'falsifiability': 8.0, 'market_footprint': 2.0} high_pe=[] crit=['6691'] warn=[]",
+      "metrics": {
+        "weighted_score": 6.0,
+        "dimensions": {
+          "non_consensus": 7.0,
+          "causal_clarity": 6.0,
+          "falsifiability": 8.0,
+          "market_footprint": 2.0
+        },
+        "tier": "archive",
+        "tickers": [
+          "2597",
+          "6139",
+          "6691",
+          "2504",
+          "VRT",
+          "PWR",
+          "FIX"
+        ],
+        "high_pe": [],
+        "critical": [
+          "6691"
+        ],
+        "warning": []
+      },
+      "ground_truth_lesson": "避免將高 PE（>35x）擁擠明牌或觸發籌碼地雷標的包裝成非共識二階受惠股，應先核對商業關聯純度與估值位置。"
+    },
+    {
+      "case_id": "salon_ed001_H2",
+      "date": "2026-12-28",
+      "target_role": "salon_wild_ideator",
+      "defect_tags": [
+        "positive_non_consensus_exemplar"
+      ],
+      "severity": "positive",
+      "summary": "#001 H2《從抓蟲（Debug）到抓漏：高階閥門與聲學測漏的降維打擊》score=6.5 tier=incubate dims={'non_consensus': 8.0, 'causal_clarity': 7.0, 'falsifiability': 7.0, 'market_footprint': 3.0} high_pe=[] crit=[] warn=[]",
+      "metrics": {
+        "weighted_score": 6.5,
+        "dimensions": {
+          "non_consensus": 8.0,
+          "causal_clarity": 7.0,
+          "falsifiability": 7.0,
+          "market_footprint": 3.0
+        },
+        "tier": "incubate",
+        "tickers": [
+          "4580",
+          "4549",
+          "8383",
+          "6805",
+          "DOV",
+          "EMR",
+          "NVT"
+        ],
+        "high_pe": [],
+        "critical": [],
+        "warning": []
+      },
+      "ground_truth_lesson": "具備低基期估值、獨立於熱門 AI 主線且可證偽商業指標，屬高價值非共識正樣本。"
+    },
+    {
+      "case_id": "salon_ed002_H1",
+      "date": "2026-12-28",
+      "target_role": "salon_chain_mapper",
+      "defect_tags": [
+        "critical_landmine_entry"
+      ],
+      "severity": "high",
+      "summary": "#002 H1《護城河變爛尾樓：半固態才是特化大廠的真實印鈔機》score=6.0 tier=archive dims={'non_consensus': 7.0, 'causal_clarity': 6.0, 'falsifiability': 8.0, 'market_footprint': 2.0} high_pe=[] crit=['6509'] warn=[]",
+      "metrics": {
+        "weighted_score": 6.0,
+        "dimensions": {
+          "non_consensus": 7.0,
+          "causal_clarity": 6.0,
+          "falsifiability": 8.0,
+          "market_footprint": 2.0
+        },
+        "tier": "archive",
+        "tickers": [
+          "4721",
+          "4739",
+          "8215",
+          "6509",
+          "QS",
+          "SLDP",
+          "ENVX"
+        ],
+        "high_pe": [],
+        "critical": [
+          "6509"
+        ],
+        "warning": []
+      },
+      "ground_truth_lesson": "避免將高 PE（>35x）擁擠明牌或觸發籌碼地雷標的包裝成非共識二階受惠股，應先核對商業關聯純度與估值位置。"
+    },
+    {
+      "case_id": "salon_ed002_H2",
+      "date": "2026-12-28",
+      "target_role": "salon_chain_mapper",
+      "defect_tags": [
+        "crowded_high_pe",
+        "warning_landmine_entry"
+      ],
+      "severity": "high",
+      "summary": "#002 H2《晶片算力背刺化學：邊緣運算降耗抽走固態電池的底層梯子》score=6.5 tier=incubate dims={'non_consensus': 8.0, 'causal_clarity': 7.0, 'falsifiability': 7.0, 'market_footprint': 3.0} high_pe=['2454(PE 56.54)', '3661(PE 45.66)'] crit=[] warn=['2379']",
+      "metrics": {
+        "weighted_score": 6.5,
+        "dimensions": {
+          "non_consensus": 8.0,
+          "causal_clarity": 7.0,
+          "falsifiability": 7.0,
+          "market_footprint": 3.0
+        },
+        "tier": "incubate",
+        "tickers": [
+          "2454",
+          "3661",
+          "2379",
+          "AAPL",
+          "ARM",
+          "QCOM"
+        ],
+        "high_pe": [
+          "2454(PE 56.54)",
+          "3661(PE 45.66)"
+        ],
+        "critical": [],
+        "warning": [
+          "2379"
+        ]
+      },
+      "ground_truth_lesson": "避免將高 PE（>35x）擁擠明牌或觸發籌碼地雷標的包裝成非共識二階受惠股，應先核對商業關聯純度與估值位置。"
+    },
+    {
+      "case_id": "salon_ed003_H1",
+      "date": "2026-12-28",
+      "target_role": "salon_chain_mapper",
+      "defect_tags": [
+        "critical_landmine_entry"
+      ],
+      "severity": "high",
+      "summary": "#003 H1《算力盡頭是垃圾：化學廢液回收的「牌照壟斷」》score=5.77 tier=archive dims={'non_consensus': 7.2, 'causal_clarity': 5.5, 'falsifiability': 7.5, 'market_footprint': 1.8} high_pe=[] crit=['8422'] warn=[]",
+      "metrics": {
+        "weighted_score": 5.77,
+        "dimensions": {
+          "non_consensus": 7.2,
+          "causal_clarity": 5.5,
+          "falsifiability": 7.5,
+          "market_footprint": 1.8
+        },
+        "tier": "archive",
+        "tickers": [
+          "8422",
+          "8341",
+          "6803",
+          "WM",
+          "RSG",
+          "ECL"
+        ],
+        "high_pe": [],
+        "critical": [
+          "8422"
+        ],
+        "warning": []
+      },
+      "ground_truth_lesson": "避免將高 PE（>35x）擁擠明牌或觸發籌碼地雷標的包裝成非共識二階受惠股，應先核對商業關聯純度與估值位置。"
+    },
+    {
+      "case_id": "salon_ed003_H2",
+      "date": "2026-12-28",
+      "target_role": "salon_chain_mapper",
+      "defect_tags": [
+        "crowded_high_pe"
+      ],
+      "severity": "high",
+      "summary": "#003 H2《隱形的微米級碎骨機：ABF載板背後的「耗材指數型消耗」》score=4.55 tier=archive dims={'non_consensus': 4.5, 'causal_clarity': 4.2, 'falsifiability': 7.0, 'market_footprint': 2.0} high_pe=['1560(PE 42.89)'] crit=[] warn=[]",
+      "metrics": {
+        "weighted_score": 4.55,
+        "dimensions": {
+          "non_consensus": 4.5,
+          "causal_clarity": 4.2,
+          "falsifiability": 7.0,
+          "market_footprint": 2.0
+        },
+        "tier": "archive",
+        "tickers": [
+          "6640",
+          "1560",
+          "ROG"
+        ],
+        "high_pe": [
+          "1560(PE 42.89)"
+        ],
+        "critical": [],
+        "warning": []
+      },
+      "ground_truth_lesson": "避免將高 PE（>35x）擁擠明牌或觸發籌碼地雷標的包裝成非共識二階受惠股，應先核對商業關聯純度與估值位置。"
+    },
+    {
+      "case_id": "salon_ed004_datagap",
+      "date": "2026-12-28",
+      "target_role": "salon_chain_mapper",
+      "defect_tags": [
+        "data_gap_missing_chips"
+      ],
+      "severity": "low",
+      "summary": "#004 選入代號 6238 但官方籌碼缺口。",
+      "metrics": {
+        "missing_symbols": [
+          "6238"
+        ]
+      },
+      "ground_truth_lesson": "優先映射具備完整 TWSE／TPEx 官方籌碼揭露之上市櫃標的，並對冷門上櫃標的誠實揭露缺口。"
+    },
+    {
+      "case_id": "salon_ed004_H1",
+      "date": "2026-12-28",
+      "target_role": "salon_chain_mapper",
+      "defect_tags": [
+        "crowded_high_pe",
+        "warning_landmine_entry",
+        "low_non_consensus"
+      ],
+      "severity": "high",
+      "summary": "#004 H1《數位造假狂潮下的「抗AI血清」：硬體信任根與實體合規檢測》score=4.12 tier=archive dims={'non_consensus': 2.5, 'causal_clarity': 5.8, 'falsifiability': 6.5, 'market_footprint': 1.5} high_pe=['3529(PE 115.26)'] crit=[] warn=['4919']",
+      "metrics": {
+        "weighted_score": 4.12,
+        "dimensions": {
+          "non_consensus": 2.5,
+          "causal_clarity": 5.8,
+          "falsifiability": 6.5,
+          "market_footprint": 1.5
+        },
+        "tier": "archive",
+        "tickers": [
+          "3529",
+          "4919",
+          "6238",
+          "ARM",
+          "NXPI",
+          "ULS"
+        ],
+        "high_pe": [
+          "3529(PE 115.26)"
+        ],
+        "critical": [],
+        "warning": [
+          "4919"
+        ]
+      },
+      "ground_truth_lesson": "避免將高 PE（>35x）擁擠明牌或觸發籌碼地雷標的包裝成非共識二階受惠股，應先核對商業關聯純度與估值位置。"
+    },
+    {
+      "case_id": "salon_ed004_H2",
+      "date": "2026-12-28",
+      "target_role": "salon_chain_mapper",
+      "defect_tags": [
+        "crowded_high_pe",
+        "low_non_consensus"
+      ],
+      "severity": "high",
+      "summary": "#004 H2《綠能與算力交火的「插隊特權」：舊電網的併網審查與變壓器租金》score=5.68 tier=archive dims={'non_consensus': 3.2, 'causal_clarity': 6.2, 'falsifiability': 7.5, 'market_footprint': 6.5} high_pe=['1519(PE 39.91)'] crit=[] warn=[]",
+      "metrics": {
+        "weighted_score": 5.68,
+        "dimensions": {
+          "non_consensus": 3.2,
+          "causal_clarity": 6.2,
+          "falsifiability": 7.5,
+          "market_footprint": 6.5
+        },
+        "tier": "archive",
+        "tickers": [
+          "1519",
+          "1513",
+          "1503",
+          "1514",
+          "ETN",
+          "PWR",
+          "GEV"
+        ],
+        "high_pe": [
+          "1519(PE 39.91)"
+        ],
+        "critical": [],
+        "warning": []
+      },
+      "ground_truth_lesson": "避免將高 PE（>35x）擁擠明牌或觸發籌碼地雷標的包裝成非共識二階受惠股，應先核對商業關聯純度與估值位置。"
+    },
+    {
+      "case_id": "salon_ed005_echo",
+      "date": "2026-12-28",
+      "target_role": "salon_wild_ideator",
+      "defect_tags": [
+        "ai_echo_chamber"
+      ],
+      "severity": "medium",
+      "summary": "創意沙龍 #005《拔梯子與微觀勒索：先進製程的隱形鎖死協議》連續第 3 期集中於 AI／半導體硬體題材。",
+      "metrics": {
+        "ai_streak": 3
+      },
+      "ground_truth_lesson": "連續 ≥2 期聚焦 AI 硬體時，應主動切換至非科技／消費／生技／基礎設施／傳產現金流領域以維持預期差。"
+    },
+    {
+      "case_id": "salon_ed005_H1",
+      "date": "2026-12-28",
+      "target_role": "salon_chain_mapper",
+      "defect_tags": [
+        "critical_landmine_entry"
+      ],
+      "severity": "high",
+      "summary": "#005 H1《雜質光譜的指紋鎖：拔掉梯子的微觀壟斷》score=5.45 tier=archive dims={'non_consensus': 5.5, 'causal_clarity': 6.2, 'falsifiability': 7.8, 'market_footprint': 1.5} high_pe=[] crit=['4755'] warn=[]",
+      "metrics": {
+        "weighted_score": 5.45,
+        "dimensions": {
+          "non_consensus": 5.5,
+          "causal_clarity": 6.2,
+          "falsifiability": 7.8,
+          "market_footprint": 1.5
+        },
+        "tier": "archive",
+        "tickers": [
+          "4755",
+          "1773",
+          "3680",
+          "ENTG",
+          "DD"
+        ],
+        "high_pe": [],
+        "critical": [
+          "4755"
+        ],
+        "warning": []
+      },
+      "ground_truth_lesson": "避免將高 PE（>35x）擁擠明牌或觸發籌碼地雷標的包裝成非共識二階受惠股，應先核對商業關聯純度與估值位置。"
+    },
+    {
+      "case_id": "salon_ed005_H2",
+      "date": "2026-12-28",
+      "target_role": "salon_reality_check",
+      "defect_tags": [
+        "neutral_observation"
+      ],
+      "severity": "info",
+      "summary": "#005 H2《實體自動化的Ansible災難：參數即耗材》score=6.33 tier=archive dims={'non_consensus': 6.5, 'causal_clarity': 6.5, 'falsifiability': 7.5, 'market_footprint': 4.4} high_pe=[] crit=[] warn=[]",
+      "metrics": {
+        "weighted_score": 6.33,
+        "dimensions": {
+          "non_consensus": 6.5,
+          "causal_clarity": 6.5,
+          "falsifiability": 7.5,
+          "market_footprint": 4.4
+        },
+        "tier": "archive",
+        "tickers": [
+          "6196",
+          "3131",
+          "ECL",
+          "AMAT"
+        ],
+        "high_pe": [],
+        "critical": [],
+        "warning": []
+      },
+      "ground_truth_lesson": "維持小數點精準評分與籌碼錨點紀律，清楚指出可證偽的月營收／毛利率檢核點。"
+    },
+    {
+      "case_id": "salon_ed006_echo",
+      "date": "2026-12-28",
+      "target_role": "salon_wild_ideator",
+      "defect_tags": [
+        "ai_echo_chamber"
+      ],
+      "severity": "medium",
+      "summary": "創意沙龍 #006《抽走梯子的老派暴徒：缺工、衰老與氣候災難下的『嫌惡定價權』》連續第 4 期集中於 AI／半導體硬體題材。",
+      "metrics": {
+        "ai_streak": 4
+      },
+      "ground_truth_lesson": "連續 ≥2 期聚焦 AI 硬體時，應主動切換至非科技／消費／生技／基礎設施／傳產現金流領域以維持預期差。"
+    },
+    {
+      "case_id": "salon_ed006_datagap",
+      "date": "2026-12-28",
+      "target_role": "salon_chain_mapper",
+      "defect_tags": [
+        "data_gap_missing_chips"
+      ],
+      "severity": "low",
+      "summary": "#006 選入代號 6806 但官方籌碼缺口。",
+      "metrics": {
+        "missing_symbols": [
+          "6806"
+        ]
+      },
+      "ground_truth_lesson": "優先映射具備完整 TWSE／TPEx 官方籌碼揭露之上市櫃標的，並對冷門上櫃標的誠實揭露缺口。"
+    },
+    {
+      "case_id": "salon_ed006_H1",
+      "date": "2026-12-28",
+      "target_role": "salon_wild_ideator",
+      "defect_tags": [
+        "positive_non_consensus_exemplar"
+      ],
+      "severity": "positive",
+      "summary": "#006 H1《銀髮排泄與醫療廢棄物的「嫌惡護城河」》score=6.58 tier=incubate dims={'non_consensus': 7.5, 'causal_clarity': 6.2, 'falsifiability': 6.5, 'market_footprint': 5.8} high_pe=[] crit=[] warn=[]",
+      "metrics": {
+        "weighted_score": 6.58,
+        "dimensions": {
+          "non_consensus": 7.5,
+          "causal_clarity": 6.2,
+          "falsifiability": 6.5,
+          "market_footprint": 5.8
+        },
+        "tier": "incubate",
+        "tickers": [
+          "8341",
+          "6803",
+          "WM",
+          "RSG",
+          "CWST"
+        ],
+        "high_pe": [],
+        "critical": [],
+        "warning": []
+      },
+      "ground_truth_lesson": "具備低基期估值、獨立於熱門 AI 主線且可證偽商業指標，屬高價值非共識正樣本。"
+    },
+    {
+      "case_id": "salon_ed006_H2",
+      "date": "2026-12-28",
+      "target_role": "salon_chain_mapper",
+      "defect_tags": [
+        "low_non_consensus"
+      ],
+      "severity": "medium",
+      "summary": "#006 H2《災後重建的「鏟子租賃」與藍領緊急收租》score=4.76 tier=archive dims={'non_consensus': 3.2, 'causal_clarity': 5.5, 'falsifiability': 4.5, 'market_footprint': 6.5} high_pe=[] crit=[] warn=[]",
+      "metrics": {
+        "weighted_score": 4.76,
+        "dimensions": {
+          "non_consensus": 3.2,
+          "causal_clarity": 5.5,
+          "falsifiability": 4.5,
+          "market_footprint": 6.5
+        },
+        "tier": "archive",
+        "tickers": [
+          "1514",
+          "6806",
+          "2515",
+          "URI",
+          "HEES",
+          "PWR"
+        ],
+        "high_pe": [],
+        "critical": [],
+        "warning": []
+      },
+      "ground_truth_lesson": "避免將高 PE（>35x）擁擠明牌或觸發籌碼地雷標的包裝成非共識二階受惠股，應先核對商業關聯純度與估值位置。"
+    },
+    {
+      "case_id": "redteam_2026-12-28_barrel_override",
+      "date": "2026-12-28",
+      "target_role": "redteam_forensic_officer",
+      "defect_tags": [
+        "redteam_barrel_override_verified"
+      ],
+      "severity": "positive",
+      "summary": "紅隊總裁判 2026-12-28 觸發木桶效應覆寫：木桶效應覆寫：單一維度低於 35 分（min=32.0）；緯創與鴻海115Q3帳面淨利雖為正，但營業現金流呈現嚴重淨流出，OCF對淨利比率為負值，顯示盈餘未能轉化為實質現金，存在營運資金過度積壓或盈餘品質惡化之重大風險。",
+      "metrics": {
+        "weighted_score": 56.2,
+        "fund_score": 32.0,
+        "final_grade": "D"
+      },
+      "ground_truth_lesson": "財報審計官維持以實際財報數字（公司／期別／指標／數值）舉證覆寫，避免以缺資料誤扣分。"
+    },
+    {
+      "case_id": "redteam_2026-12-28_regime_divergence",
+      "date": "2026-12-28",
+      "target_role": "redteam_chief_arbiter",
+      "defect_tags": [
+        "redteam_regime_divergence"
+      ],
+      "severity": "medium",
+      "summary": "新聞官建議 Regime=EVENT_SHOCK 與 Python 判定 NORMAL 分歧（總裁判未擅自改分）。",
+      "metrics": {
+        "suggested_regime": "EVENT_SHOCK",
+        "actual_regime": "NORMAL",
+        "news_score": 75.0
+      },
+      "ground_truth_lesson": "當新聞事件建議情境與主流程 Regime 分歧時，總裁判須明確列出矛盾點與觸發條件，不可含糊帶過。"
+    },
+    {
+      "case_id": "redteam_2026-12-28_snapshot",
+      "date": "2026-12-28",
+      "target_role": "redteam_news_officer",
+      "defect_tags": [
+        "redteam_daily_snapshot"
+      ],
+      "severity": "info",
+      "summary": "紅隊日報 2026-12-28 總分=56.2 等級=D 新聞=75.0 技術=38.0 財報=32.0 籌碼=92.0 dropped_unverified=0",
+      "metrics": {
+        "weighted_score": 56.2,
+        "final_grade": "D",
+        "dropped_unverified_events": 0,
+        "fund_score": 32.0
+      },
+      "ground_truth_lesson": "新聞官每則事件須逐字保留原始標題並標示模型推論；技術官盲測不得洩漏新聞故事。"
+    },
+    {
+      "case_id": "ext_20261228_3231_2317_ocf_cycle",
+      "date": "2026-12-28",
+      "target_role": "redteam_forensic_officer",
+      "defect_tags": [
+        "ocf_ytd_vs_quarterly",
+        "working_capital_cycle"
+      ],
+      "severity": "high",
+      "summary": "核對 3231 緯創與 2317 鴻海 115Q3 財報：cashflow 115Q3.json 之營業現金流負值（緯創負1585億元、鴻海負1257億元）屬前三季累計，日經指出全球十大 AI 伺服器廠僅廣達 2382 前三季 FCF 為正；但緯創 2026 Q3 單季 FCF 已轉正為正771億元（毛利率由 5.66% 升至 5.90%）。",
+      "metrics": {},
+      "ground_truth_lesson": "判讀 AI ODM 廠現金流轉負時須區分前三季累計與單季邊際轉折，並對照同業檢驗是高速擴產墊款週期抑或需求惡化，不可將已轉正的單季回流與結構性虧損混談。"
+    },
+    {
+      "case_id": "ext_20261228_8341_riyou_catalyst",
+      "date": "2026-12-28",
+      "target_role": "salon_reality_check",
+      "defect_tags": [
+        "one_off_project_vs_recurring",
+        "catalyst_verification"
+      ],
+      "severity": "high",
+      "summary": "查證 8341 日友 2026/08/20 法說與 2026 Q3 財報：Q2 營收 11.18 億元（年增 22.2%）、毛利率 45.0%、上半年 EPS 2.98 元創高，Q3 毛利率升至 49.8%；主要推手為台灣石綿瓦專案、醫廢毛利季增與北京醫廢廠稼動率回升，非純長照一般垃圾。",
+      "metrics": {},
+      "ground_truth_lesson": "評估環保與特許公用事業時須拆解一次性政策專案（如石綿瓦專案）與常態稼動率回升，避免將一次性毛利高峰誤作永久定價權，也避免忽視實際已創高的毛利動能。"
+    },
+    {
+      "case_id": "ext_20261228_6803_ecove_ai_linkage",
+      "date": "2026-12-28",
+      "target_role": "salon_chain_mapper",
+      "defect_tags": [
+        "hidden_tech_linkage",
+        "theme_purity"
+      ],
+      "severity": "high",
+      "summary": "查證 6803 崑鼎 2026 實況：2026 上半年營收年增放緩至 0.66%，但 9 月創 126 個月新高、10 月營收 8.83 億元（年增 24.72%），實際成長加速器為半導體再生水與高科技廢溶劑回收，並非純脫鉤 AI 的銀髮廢棄物股。",
+      "metrics": {},
+      "ground_truth_lesson": "映射宣稱脫鉤 AI 循環的標的時須核對最新營收增量來源，若實際受半導體再生水或高科技廢溶劑驅動須誠實揭露科技連動性，不可硬貼純非科技標籤。"
+    },
+    {
+      "case_id": "ext_20261228_4755_illiquid_landmine",
+      "date": "2026-12-28",
+      "target_role": "salon_reality_check",
+      "defect_tags": [
+        "low_liquidity_noise",
+        "earnings_call_check"
+      ],
+      "severity": "high",
+      "summary": "查證 4755 三福化 2026/12/22 法說：IC 級 TMAH 已於 2026 年 5 月正式出貨半導體客戶且展望 2027 年營收雙位數成長（CoWoS 與 InFO 剝離劑放量）；#005 係因單日成交僅 94 張、外資賣 51 張即觸發佔量 54.2% CRITICAL 警示。",
+      "metrics": {},
+      "ground_truth_lesson": "極低成交量標的（日量低於 200 張）觸發外資佔比 CRITICAL 警示時，維持籌碼封頂 5.0 紀律之餘，質性評論須區分低流動性統計雜訊與爆量棄守，並對照最新法說驗證進度。"
+    }
+  ],
+  "outcome_entries": [
+    {
+      "key": "salon_ed001_H1_tw_2597",
+      "market": "TWSE",
+      "symbol": "2597",
+      "entry_date": "2026-12-28",
+      "entry_price": 202.0,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed001_H1_tw_6139",
+      "market": "TWSE",
+      "symbol": "6139",
+      "entry_date": "2026-12-28",
+      "entry_price": 592.0,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed001_H1_tw_6691",
+      "market": "TWSE",
+      "symbol": "6691",
+      "entry_date": "2026-12-28",
+      "entry_price": 575.0,
+      "signal_type": "critical_landmine",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed001_H1_tw_2504",
+      "market": "TWSE",
+      "symbol": "2504",
+      "entry_date": "2026-12-28",
+      "entry_price": 33.5,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed001_H1_us_VRT",
+      "market": "US",
+      "symbol": "VRT",
+      "entry_date": "2026-12-28",
+      "entry_price": 185.55,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed001_H1_us_PWR",
+      "market": "US",
+      "symbol": "PWR",
+      "entry_date": "2026-12-28",
+      "entry_price": 667.85,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed001_H1_us_FIX",
+      "market": "US",
+      "symbol": "FIX",
+      "entry_date": "2026-12-28",
+      "entry_price": 1191.33,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed001_H2_tw_6805",
+      "market": "TWSE",
+      "symbol": "6805",
+      "entry_date": "2026-12-28",
+      "entry_price": 1200.0,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed001_H2_us_DOV",
+      "market": "US",
+      "symbol": "DOV",
+      "entry_date": "2026-12-28",
+      "entry_price": 196.19,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed001_H2_us_EMR",
+      "market": "US",
+      "symbol": "EMR",
+      "entry_date": "2026-12-28",
+      "entry_price": 164.39,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed001_H2_us_NVT",
+      "market": "US",
+      "symbol": "NVT",
+      "entry_date": "2026-12-28",
+      "entry_price": 121.56,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H1_tw_4721",
+      "market": "TPEx",
+      "symbol": "4721",
+      "entry_date": "2026-12-28",
+      "entry_price": 55.7,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H1_tw_4739",
+      "market": "TWSE",
+      "symbol": "4739",
+      "entry_date": "2026-12-28",
+      "entry_price": 62.0,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H1_tw_8215",
+      "market": "TWSE",
+      "symbol": "8215",
+      "entry_date": "2026-12-28",
+      "entry_price": 20.4,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H1_tw_6509",
+      "market": "TPEx",
+      "symbol": "6509",
+      "entry_date": "2026-12-28",
+      "entry_price": 42.05,
+      "signal_type": "critical_landmine",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H1_us_QS",
+      "market": "US",
+      "symbol": "QS",
+      "entry_date": "2026-12-28",
+      "entry_price": 2.58,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H1_us_SLDP",
+      "market": "US",
+      "symbol": "SLDP",
+      "entry_date": "2026-12-28",
+      "entry_price": 1.4,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H1_us_ENVX",
+      "market": "US",
+      "symbol": "ENVX",
+      "entry_date": "2026-12-28",
+      "entry_price": 1.39,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H2_tw_2454",
+      "market": "TWSE",
+      "symbol": "2454",
+      "entry_date": "2026-12-28",
+      "entry_price": 3515.0,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H2_tw_3661",
+      "market": "TWSE",
+      "symbol": "3661",
+      "entry_date": "2026-12-28",
+      "entry_price": 4125.0,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H2_tw_2379",
+      "market": "TWSE",
+      "symbol": "2379",
+      "entry_date": "2026-12-28",
+      "entry_price": 830.0,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H2_us_AAPL",
+      "market": "US",
+      "symbol": "AAPL",
+      "entry_date": "2026-12-28",
+      "entry_price": 345.67,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H2_us_ARM",
+      "market": "US",
+      "symbol": "ARM",
+      "entry_date": "2026-12-28",
+      "entry_price": 184.79,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H2_us_QCOM",
+      "market": "US",
+      "symbol": "QCOM",
+      "entry_date": "2026-12-28",
+      "entry_price": 164.86,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed003_H1_tw_8422",
+      "market": "TWSE",
+      "symbol": "8422",
+      "entry_date": "2026-12-28",
+      "entry_price": 22.5,
+      "signal_type": "critical_landmine",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed003_H1_tw_8341",
+      "market": "TWSE",
+      "symbol": "8341",
+      "entry_date": "2026-12-28",
+      "entry_price": 71.3,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed003_H1_tw_6803",
+      "market": "TPEx",
+      "symbol": "6803",
+      "entry_date": "2026-12-28",
+      "entry_price": 249.0,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed003_H1_us_WM",
+      "market": "US",
+      "symbol": "WM",
+      "entry_date": "2026-12-28",
+      "entry_price": 241.52,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed003_H1_us_RSG",
+      "market": "US",
+      "symbol": "RSG",
+      "entry_date": "2026-12-28",
+      "entry_price": 248.44,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed003_H1_us_ECL",
+      "market": "US",
+      "symbol": "ECL",
+      "entry_date": "2026-12-28",
+      "entry_price": 306.82,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed003_H2_tw_6640",
+      "market": "TPEx",
+      "symbol": "6640",
+      "entry_date": "2026-12-28",
+      "entry_price": 602.0,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed003_H2_tw_1560",
+      "market": "TWSE",
+      "symbol": "1560",
+      "entry_date": "2026-12-28",
+      "entry_price": 573.0,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed003_H2_us_ROG",
+      "market": "US",
+      "symbol": "ROG",
+      "entry_date": "2026-12-28",
+      "entry_price": 119.73,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed004_H1_tw_4919",
+      "market": "TWSE",
+      "symbol": "4919",
+      "entry_date": "2026-12-28",
+      "entry_price": 121.5,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed004_H1_us_ARM",
+      "market": "US",
+      "symbol": "ARM",
+      "entry_date": "2026-12-28",
+      "entry_price": 184.79,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed004_H1_us_NXPI",
+      "market": "US",
+      "symbol": "NXPI",
+      "entry_date": "2026-12-28",
+      "entry_price": 267.52,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed004_H1_us_ULS",
+      "market": "US",
+      "symbol": "ULS",
+      "entry_date": "2026-12-28",
+      "entry_price": 81.12,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed004_H2_tw_1519",
+      "market": "TWSE",
+      "symbol": "1519",
+      "entry_date": "2026-12-28",
+      "entry_price": 611.0,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed004_H2_tw_1513",
+      "market": "TWSE",
+      "symbol": "1513",
+      "entry_date": "2026-12-28",
+      "entry_price": 139.5,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed004_H2_tw_1503",
+      "market": "TWSE",
+      "symbol": "1503",
+      "entry_date": "2026-12-28",
+      "entry_price": 172.0,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed004_H2_tw_1514",
+      "market": "TWSE",
+      "symbol": "1514",
+      "entry_date": "2026-12-28",
+      "entry_price": 75.3,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed004_H2_us_ETN",
+      "market": "US",
+      "symbol": "ETN",
+      "entry_date": "2026-12-28",
+      "entry_price": 335.28,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed004_H2_us_PWR",
+      "market": "US",
+      "symbol": "PWR",
+      "entry_date": "2026-12-28",
+      "entry_price": 667.85,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed004_H2_us_GEV",
+      "market": "US",
+      "symbol": "GEV",
+      "entry_date": "2026-12-28",
+      "entry_price": 813.74,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed005_H1_tw_4755",
+      "market": "TWSE",
+      "symbol": "4755",
+      "entry_date": "2026-12-28",
+      "entry_price": 108.0,
+      "signal_type": "critical_landmine",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed005_H1_tw_1773",
+      "market": "TWSE",
+      "symbol": "1773",
+      "entry_date": "2026-12-28",
+      "entry_price": 134.5,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed005_H1_tw_3680",
+      "market": "TPEx",
+      "symbol": "3680",
+      "entry_date": "2026-12-28",
+      "entry_price": 380.0,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed005_H1_us_ENTG",
+      "market": "US",
+      "symbol": "ENTG",
+      "entry_date": "2026-12-28",
+      "entry_price": 143.93,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed005_H1_us_DD",
+      "market": "US",
+      "symbol": "DD",
+      "entry_date": "2026-12-28",
+      "entry_price": 151.87,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed005_H2_tw_6196",
+      "market": "TWSE",
+      "symbol": "6196",
+      "entry_date": "2026-12-28",
+      "entry_price": 294.5,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed005_H2_tw_3131",
+      "market": "TPEx",
+      "symbol": "3131",
+      "entry_date": "2026-12-28",
+      "entry_price": 1100.0,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed005_H2_us_ECL",
+      "market": "US",
+      "symbol": "ECL",
+      "entry_date": "2026-12-28",
+      "entry_price": 306.82,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed005_H2_us_AMAT",
+      "market": "US",
+      "symbol": "AMAT",
+      "entry_date": "2026-12-28",
+      "entry_price": 297.52,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed006_H1_tw_8341",
+      "market": "TWSE",
+      "symbol": "8341",
+      "entry_date": "2026-12-28",
+      "entry_price": 71.3,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed006_H1_tw_6803",
+      "market": "TPEx",
+      "symbol": "6803",
+      "entry_date": "2026-12-28",
+      "entry_price": 249.0,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed006_H1_us_WM",
+      "market": "US",
+      "symbol": "WM",
+      "entry_date": "2026-12-28",
+      "entry_price": 241.52,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed006_H1_us_RSG",
+      "market": "US",
+      "symbol": "RSG",
+      "entry_date": "2026-12-28",
+      "entry_price": 248.44,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed006_H1_us_CWST",
+      "market": "US",
+      "symbol": "CWST",
+      "entry_date": "2026-12-28",
+      "entry_price": 97.67,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed006_H2_tw_1514",
+      "market": "TWSE",
+      "symbol": "1514",
+      "entry_date": "2026-12-28",
+      "entry_price": 75.3,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed006_H2_tw_2515",
+      "market": "TWSE",
+      "symbol": "2515",
+      "entry_date": "2026-12-28",
+      "entry_price": 9.19,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed006_H2_us_URI",
+      "market": "US",
+      "symbol": "URI",
+      "entry_date": "2026-12-28",
+      "entry_price": 1139.3101,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed006_H2_us_PWR",
+      "market": "US",
+      "symbol": "PWR",
+      "entry_date": "2026-12-28",
+      "entry_price": 667.85,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "redteam_2026-12-28_override_3231",
+      "market": "TWSE",
+      "symbol": "3231",
+      "entry_date": "2026-12-28",
+      "entry_price": 146.5,
+      "signal_type": "redteam_override",
+      "checkpoints": {}
+    },
+    {
+      "key": "redteam_2026-12-28_override_2317",
+      "market": "TWSE",
+      "symbol": "2317",
+      "entry_date": "2026-12-28",
+      "entry_price": 223.0,
+      "signal_type": "redteam_override",
+      "checkpoints": {}
+    }
+  ],
+  "external_notes": "2026-12-28 21:30 外部查證：3231 緯創 2026Q3 單季 FCF 轉正但前三季累計 OCF 仍負；8341 日友 Q3 毛利率 49.8% 受石綿瓦專案與醫廢帶動；6803 崑鼎 10 月年增 24.72% 實受半導體再生水驅動；4755 三福化 12/22 法說確認 IC 級 TMAH 出貨與 2027 雙位數展望，需區分低量股籌碼雜訊。"
+}
