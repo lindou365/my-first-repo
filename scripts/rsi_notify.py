@@ -1,4 +1,4 @@
-"""RSI-JVG 執行結果推播：GitHub Issue 留言（必送）＋ Discord／LINE（有設定 secret 才送）。
+"""RSI-JVG 執行結果推播：GitHub Issue 留言（必送）＋ Email／Discord／LINE（有設定 secret 才送）。
 
 GitHub 會把留言寄成 Email；Issue 標題含 [豆花晨報推送]，供收件端的轉發規則辨識。
 僅使用標準函式庫；只輸出版本、耗時、模型等彙總，不含個資。
@@ -7,10 +7,12 @@ from __future__ import annotations
 
 import json
 import os
+import smtplib
 import subprocess
 import sys
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
 
 TITLE = "[豆花晨報推送] RSI-JVG 每日結果"
 API = "https://api.github.com"
@@ -60,6 +62,18 @@ def post(url: str, body: dict | None, headers: dict, method: str | None = None):
     return json.loads(raw) if raw else None
 
 
+def send_email(user: str, password: str, to: str, text: str) -> None:
+    """直接寄信（Gmail SMTP）。to 可用逗號分隔多個地址；密碼可含空格。"""
+    msg = EmailMessage()
+    msg["Subject"] = f"{TITLE} {datetime.now(timezone(timedelta(hours=8))):%Y-%m-%d %H:%M}"
+    msg["From"] = user
+    msg["To"] = ", ".join(a.strip() for a in to.split(",") if a.strip())
+    msg.set_content(text)
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as smtp:
+        smtp.login(user, "".join(password.split()))
+        smtp.send_message(msg)
+
+
 def load_packet() -> dict | None:
     branch = "origin/rsi-sandbox/session:rsi_sandbox/output_packet.json"
     out = subprocess.run(["git", "show", branch], capture_output=True, text=True)
@@ -84,6 +98,16 @@ def main() -> int:
     print("GitHub Issue：已送出", made["html_url"])
 
     failed = False
+    mail = [os.environ.get(k, "").strip() for k in ("SMTP_USER", "SMTP_PASS", "NOTIFY_EMAIL_TO")]
+    if all(mail):
+        try:
+            send_email(*mail, text)
+            print("Email：已送出")
+        except Exception as exc:  # 不印地址與伺服器回應
+            failed = True
+            print(f"Email：失敗 {type(exc).__name__} {getattr(exc, 'smtp_code', '')}")
+    else:
+        print("Email：未設定 secret，略過")
     hook = os.environ.get("DISCORD_WEBHOOK_URL")
     line_token, line_to = os.environ.get("LINE_CHANNEL_ACCESS_TOKEN"), os.environ.get("LINE_USER_ID")
     targets = {
