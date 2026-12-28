@@ -2,7 +2,7 @@
 """Public, zero-PII RSI-JVG (Judge-Verifier-Generator) compute runner.
 
 Runs strictly on anonymized packets inside public CI (free Actions minutes,
-capped at <= 110 minutes compute inside a 120-minute workflow timeout).
+capped at <= 240 minutes compute inside a 250-minute workflow timeout).
 Never reads or writes any private repository, personal holdings, or secrets.
 Stdout emits only aggregate numeric metadata (no packet prose or prompts).
 """
@@ -49,7 +49,7 @@ ALLOWED_ROLES: Tuple[str, ...] = (
 MAX_DIRECTIVES_PER_ROLE = 6
 MAX_DIRECTIVE_CHARS = 180
 MAX_ROLE_TOTAL_CHARS = 700
-MAX_RUNTIME_HARD_CAP_MINUTES = 110.0
+MAX_RUNTIME_HARD_CAP_MINUTES = 240.0
 MAX_ROUNDS_HARD_CAP = 12
 COLD_START_MIN_DELTA = 10.0
 COLD_START_MIN_CREATIVITY = 20.0

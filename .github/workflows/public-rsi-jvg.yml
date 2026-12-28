@@ -1,4 +1,4 @@
-name: Public RSI-JVG Compute Runner (Max 2h/Day, Zero-PII)
+name: Public RSI-JVG Compute Runner (Max 4h/Day, Zero-PII)
 
 on:
   workflow_dispatch:
@@ -12,9 +12,9 @@ on:
         required: false
         default: "3"
       max_runtime_minutes:
-        description: "單次運算時間上限（分鐘，硬上限 110，配合 Job 120 分鐘＝每日最多 2 小時）"
+        description: "單次運算時間上限（分鐘，硬上限 240，配合 Job 250 分鐘）"
         required: false
-        default: "110"
+        default: "240"
       auto_promote:
         description: "通過硬紅線與盲測 A/B 門檻時自動進版（true/false）"
         required: false
@@ -43,7 +43,7 @@ jobs:
   public-compute:
     if: github.actor == github.repository_owner || github.actor == '987989-droid'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 250
     steps:
       - name: Checkout trusted public main
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -91,11 +91,11 @@ jobs:
           fi
           python3 -m cli.privacy_check "${RUNNER_TEMP}/input_packet.json"
 
-      - name: Run bounded RSI-JVG compute (public mode, max 110m inside 120m job)
+      - name: Run bounded RSI-JVG compute (public mode, max 240m inside 250m job)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           INPUT_MAX_ROUNDS: ${{ inputs.max_rounds || '3' }}
-          INPUT_MAX_RUNTIME_MINUTES: ${{ inputs.max_runtime_minutes || '110' }}
+          INPUT_MAX_RUNTIME_MINUTES: ${{ inputs.max_runtime_minutes || '240' }}
           INPUT_AUTO_PROMOTE: ${{ inputs.auto_promote || 'true' }}
           INPUT_USE_MOCK: ${{ inputs.use_mock || 'false' }}
         run: |
