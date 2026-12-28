@@ -1,0 +1,44 @@
+name: RSI-JVG 結果推播
+
+on:
+  workflow_run:
+    workflows: ["Public RSI-JVG Compute Runner (Max 4h/Day, Zero-PII)"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  actions: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: 送出推播
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_CREATED_AT: ${{ github.event.workflow_run.created_at }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${RUN_URL}" ]; then
+            # 手動測試：拿最近一次已完成的執行當內容
+            export IS_TEST=true
+            LAST=$(gh api "repos/${REPO}/actions/workflows/public-rsi-jvg.yml/runs?status=completed&per_page=1" --jq '.workflow_runs[0]')
+            export RUN_CONCLUSION=$(jq -r .conclusion <<<"$LAST")
+            export RUN_CREATED_AT=$(jq -r .created_at <<<"$LAST")
+            export RUN_URL=$(jq -r .html_url <<<"$LAST")
+          fi
+          python3 scripts/rsi_notify.py
