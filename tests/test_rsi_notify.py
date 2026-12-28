@@ -1,6 +1,7 @@
 import importlib.util
 import unittest
 from pathlib import Path
+from unittest import mock
 
 _spec = importlib.util.spec_from_file_location(
     "rsi_notify", Path(__file__).resolve().parents[1] / "scripts" / "rsi_notify.py")
@@ -31,6 +32,16 @@ class NotifyMessage(unittest.TestCase):
         packet = {**PACKET, "llm_calls": [{"model": "m1"}, {"model": "m2"}],
                   "comparisons": [{"judge_model": "deterministic-mock"}]}
         self.assertEqual(rsi_notify.build_message(RUN, packet).count("🔴"), 2)
+
+
+    def test_email_sent_directly(self):
+        with mock.patch.object(rsi_notify.smtplib, "SMTP_SSL") as ssl:
+            smtp = ssl.return_value.__enter__.return_value
+            rsi_notify.send_email("sender", "ab cd", "first, second", "內容")
+        smtp.login.assert_called_once_with("sender", "abcd")
+        msg = smtp.send_message.call_args.args[0]
+        self.assertIn("[豆花晨報推送]", msg["Subject"])
+        self.assertIn("內容", msg.get_content())
 
 
 if __name__ == "__main__":
