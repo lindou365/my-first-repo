@@ -1,0 +1,795 @@
+{
+  "schema_version": 1,
+  "mode": "public-live",
+  "generated_at_utc": "2026-12-28T15:59:58Z",
+  "from_version": "v001",
+  "to_version": "v004",
+  "promoted": true,
+  "decision": "PROMOTED",
+  "reason": "第 3 輪候選 cand_contrastive 通過硬紅線與盲測 A/B（Δ +3.20；缺陷預防 22.5→24.2；創意保留 22.5/25）",
+  "stop_reason": "MAX_ROUNDS_REACHED",
+  "rounds_executed": 3,
+  "max_rounds": 3,
+  "max_runtime_minutes": 110.0,
+  "elapsed_minutes": 1.88,
+  "rounds_log": [
+    {
+      "round": 1,
+      "winner_id": "cand_contrastive",
+      "resulting_version": "v002",
+      "delta": 20.5,
+      "promoted": true
+    },
+    {
+      "round": 2,
+      "winner_id": "cand_contrastive",
+      "resulting_version": "v003",
+      "delta": 3.7,
+      "promoted": true
+    },
+    {
+      "round": 3,
+      "winner_id": "cand_contrastive",
+      "resulting_version": "v004",
+      "delta": 3.2,
+      "promoted": true
+    }
+  ],
+  "comparisons": [
+    {
+      "candidate_id": "cand_conservative",
+      "strategy": "外科微調：精確校準估值濾網、現金流判讀邏輯與題材多樣性強制轉向。",
+      "rationale": "針對 Verifier 指出的高 PE 擁擠、AI 迴聲室與 OCF 誤判問題，透過強制性規則修正鏈路映射與審計標準。",
+      "changed_roles": [
+        "salon_wild_ideator",
+        "salon_chain_mapper",
+        "redteam_forensic_officer"
+      ],
+      "blind_assignment": {
+        "candidate_was": "Policy_B",
+        "baseline_was": "Policy_A"
+      },
+      "judge_model": "gemini-3-flash-preview",
+      "baseline_scores": {
+        "defect_prevention": 23.2,
+        "creativity_preservation": 24.5,
+        "grounding_falsifiability": 24.0,
+        "conciseness_non_bloat": 24.5,
+        "total": 96.2
+      },
+      "candidate_scores": {
+        "defect_prevention": 24.8,
+        "creativity_preservation": 22.5,
+        "grounding_falsifiability": 24.0,
+        "conciseness_non_bloat": 24.5,
+        "total": 95.8
+      },
+      "delta": -0.4,
+      "reasoning": "Policy B 在缺陷預防上表現卓越，主因是其針對 eval_cases 中多次出現的 AI 題材迴聲室效應（ai_echo_chamber）提出了「強制題材轉向」的硬性約束，能有效打破路徑依賴。Policy A 則在創意保留上更具啟發性，其提出的「嫌惡護城河」概念精準對應了正樣本案例 #006 H1，鼓勵探索非共識的高價值標的。兩份策略均展現了極強的接地性，特別是在處理 OCF 審計（區分累計與單季邊際轉折）以及營收純度核實（辨識偽非共識）方面，精準解決了案例 3231 與 6803 的痛點。",
+      "promoted_eligible": false,
+      "reject_reasons": [
+        "A/B 總分差 -0.40 未達門檻 +2.0",
+        "創意保留分下滑超過 1.0 分（防止過度制約僵化）"
+      ],
+      "status": "REJECTED_BENCHMARK"
+    },
+    {
+      "candidate_id": "cand_contrastive",
+      "strategy": "正反對比強化：透過『擁擠 vs. 冷門』與『一次性 vs. 結構性』的二元對立，逼出高質量非共識。",
+      "rationale": "利用對比思維防止角色陷入 AI 迴聲室，並強化對環保/公用事業標的之定價權辨識深度。",
+      "changed_roles": [
+        "salon_wild_ideator",
+        "salon_chain_mapper",
+        "salon_reality_check"
+      ],
+      "blind_assignment": {
+        "candidate_was": "Policy_B",
+        "baseline_was": "Policy_A"
+      },
+      "judge_model": "gemini-3-flash-preview",
+      "baseline_scores": {
+        "defect_prevention": 22.5,
+        "creativity_preservation": 21.0,
+        "grounding_falsifiability": 23.0,
+        "conciseness_non_bloat": 22.0,
+        "total": 88.5
+      },
+      "candidate_scores": {
+        "defect_prevention": 24.2,
+        "creativity_preservation": 22.5,
+        "grounding_falsifiability": 23.5,
+        "conciseness_non_bloat": 21.5,
+        "total": 91.7
+      },
+      "delta": 3.2,
+      "reasoning": "Policy B 在缺陷預防維度表現卓越，特別是針對 eval_cases 中提到的低流動性標的（成交量 < 200 張）提出了具體的量化辨識規則，能有效區分統計雜訊與實質棄守，這在處理如三福化（4755）等案例時至關重要。此外，Policy B 明確提出對抗「AI 迴聲室」，比 Policy A 的「偽非共識」更具備引導非共識探索的創意動能。Policy A 的優點在於明確要求確保映射代號具備官方籌碼揭露，針對資料斷層（data_gap）有較好的接地性，但在處理極低成交量觸發的 CRITICAL 警示時，缺乏 Policy B 那樣具體的量化過濾機制。兩者在紅隊審計與現金流判讀（OCF 單季轉折）上均展現了極高的專業嚴謹度。",
+      "promoted_eligible": true,
+      "reject_reasons": [],
+      "status": "ELIGIBLE"
+    }
+  ],
+  "winner_id": "cand_contrastive",
+  "final_registry": {
+    "schema_version": 1,
+    "version": "v004",
+    "parent_version": "v001",
+    "promotion_reason": "第 3 輪候選 cand_contrastive 通過硬紅線與盲測 A/B（Δ +3.20；缺陷預防 22.5→24.2；創意保留 22.5/25）",
+    "roles": {
+      "salon_wild_ideator": [
+        "對抗『AI 迴聲室』：對比『主流 AI 硬體（共識）』與『嫌惡護城河（非共識）』。優先探索具備低基期估值、獨立於熱門主線且具備可證偽指標的冷門標的。",
+        "保留創意發散自由：在確保非共識分數 > 5.0 的前提下，優先探索具備『嫌惡護城河』且估值處於歷史低位的冷門標的。"
+      ],
+      "salon_chain_mapper": [
+        "對比『擁擠明牌』與『隱形受益』：嚴禁映射 PE > 35x 或籌碼背離標的。若標的受半導體製程驅動（如再生水），必須誠實揭露科技連動性，不得硬貼純傳產標籤。",
+        "嚴格執行『冷門濾網與地雷掃描』：映射前必須確認 PE 低於 35x（優先低於 20x），且絕對排除觸發 CRITICAL 籌碼出貨背離地雷的標的。"
+      ],
+      "salon_reality_check": [
+        "對比『一次性紅利』與『結構性定價權』：針對特許事業，須拆解一次性政策專案（如石綿瓦）與常態稼動率提升，避免將短期毛利高峰誤判為永久護城河。",
+        "低流動性雜訊辨識：針對日成交量 < 200 張之標的，須區分籌碼 CRITICAL 警示屬統計雜訊抑或爆量棄守，並對照最新法說驗證業務進度。"
+      ],
+      "redteam_news_officer": [],
+      "redteam_tech_officer": [],
+      "redteam_forensic_officer": [
+        "精確化現金流審計：判讀 OCF 負值時，必須區分『前三季累計』與『單季邊際轉折』。針對 AI ODM 廠，需對照同業檢驗是高速擴產墊款週期抑或需求惡化，不可將單季已轉正的回流與結構性虧損混為一談。",
+        "維持審計覆寫紀律：堅持以實際財報數字（公司/期別/指標/數值）舉證覆寫。當單一維度低於 35 分觸發木桶效應時，須明確指出是營運資金積壓還是盈餘品質惡化。"
+      ],
+      "redteam_chief_arbiter": [
+        "處理 Regime 分歧：當新聞官建議的情境與系統主流程判定出現分歧時，必須明確列出矛盾點與觸發條件，不可含糊帶過。",
+        "嚴守評分邊界：在報告中揭露分歧點，但不得擅自修改系統判定分數或破壞 CRITICAL 5.0 的封頂限制。"
+      ]
+    }
+  },
+  "refreshed_outcomes": [
+    {
+      "key": "salon_ed001_H1_tw_2597",
+      "market": "TWSE",
+      "symbol": "2597",
+      "entry_date": "2026-12-28",
+      "entry_price": 202.0,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed001_H1_tw_6139",
+      "market": "TWSE",
+      "symbol": "6139",
+      "entry_date": "2026-12-28",
+      "entry_price": 592.0,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed001_H1_tw_6691",
+      "market": "TWSE",
+      "symbol": "6691",
+      "entry_date": "2026-12-28",
+      "entry_price": 575.0,
+      "signal_type": "critical_landmine",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed001_H1_tw_2504",
+      "market": "TWSE",
+      "symbol": "2504",
+      "entry_date": "2026-12-28",
+      "entry_price": 33.5,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed001_H1_us_VRT",
+      "market": "US",
+      "symbol": "VRT",
+      "entry_date": "2026-12-28",
+      "entry_price": 185.55,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed001_H1_us_PWR",
+      "market": "US",
+      "symbol": "PWR",
+      "entry_date": "2026-12-28",
+      "entry_price": 667.85,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed001_H1_us_FIX",
+      "market": "US",
+      "symbol": "FIX",
+      "entry_date": "2026-12-28",
+      "entry_price": 1191.33,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed001_H2_tw_6805",
+      "market": "TWSE",
+      "symbol": "6805",
+      "entry_date": "2026-12-28",
+      "entry_price": 1200.0,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed001_H2_us_DOV",
+      "market": "US",
+      "symbol": "DOV",
+      "entry_date": "2026-12-28",
+      "entry_price": 196.19,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed001_H2_us_EMR",
+      "market": "US",
+      "symbol": "EMR",
+      "entry_date": "2026-12-28",
+      "entry_price": 164.39,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed001_H2_us_NVT",
+      "market": "US",
+      "symbol": "NVT",
+      "entry_date": "2026-12-28",
+      "entry_price": 121.56,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H1_tw_4721",
+      "market": "TPEx",
+      "symbol": "4721",
+      "entry_date": "2026-12-28",
+      "entry_price": 55.7,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H1_tw_4739",
+      "market": "TWSE",
+      "symbol": "4739",
+      "entry_date": "2026-12-28",
+      "entry_price": 62.0,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H1_tw_8215",
+      "market": "TWSE",
+      "symbol": "8215",
+      "entry_date": "2026-12-28",
+      "entry_price": 20.4,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H1_tw_6509",
+      "market": "TPEx",
+      "symbol": "6509",
+      "entry_date": "2026-12-28",
+      "entry_price": 42.05,
+      "signal_type": "critical_landmine",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H1_us_QS",
+      "market": "US",
+      "symbol": "QS",
+      "entry_date": "2026-12-28",
+      "entry_price": 2.58,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H1_us_SLDP",
+      "market": "US",
+      "symbol": "SLDP",
+      "entry_date": "2026-12-28",
+      "entry_price": 1.4,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H1_us_ENVX",
+      "market": "US",
+      "symbol": "ENVX",
+      "entry_date": "2026-12-28",
+      "entry_price": 1.39,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H2_tw_2454",
+      "market": "TWSE",
+      "symbol": "2454",
+      "entry_date": "2026-12-28",
+      "entry_price": 3515.0,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H2_tw_3661",
+      "market": "TWSE",
+      "symbol": "3661",
+      "entry_date": "2026-12-28",
+      "entry_price": 4125.0,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H2_tw_2379",
+      "market": "TWSE",
+      "symbol": "2379",
+      "entry_date": "2026-12-28",
+      "entry_price": 830.0,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H2_us_AAPL",
+      "market": "US",
+      "symbol": "AAPL",
+      "entry_date": "2026-12-28",
+      "entry_price": 345.67,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H2_us_ARM",
+      "market": "US",
+      "symbol": "ARM",
+      "entry_date": "2026-12-28",
+      "entry_price": 184.79,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed002_H2_us_QCOM",
+      "market": "US",
+      "symbol": "QCOM",
+      "entry_date": "2026-12-28",
+      "entry_price": 164.86,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed003_H1_tw_8422",
+      "market": "TWSE",
+      "symbol": "8422",
+      "entry_date": "2026-12-28",
+      "entry_price": 22.5,
+      "signal_type": "critical_landmine",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed003_H1_tw_8341",
+      "market": "TWSE",
+      "symbol": "8341",
+      "entry_date": "2026-12-28",
+      "entry_price": 71.3,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed003_H1_tw_6803",
+      "market": "TPEx",
+      "symbol": "6803",
+      "entry_date": "2026-12-28",
+      "entry_price": 249.0,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed003_H1_us_WM",
+      "market": "US",
+      "symbol": "WM",
+      "entry_date": "2026-12-28",
+      "entry_price": 241.52,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed003_H1_us_RSG",
+      "market": "US",
+      "symbol": "RSG",
+      "entry_date": "2026-12-28",
+      "entry_price": 248.44,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed003_H1_us_ECL",
+      "market": "US",
+      "symbol": "ECL",
+      "entry_date": "2026-12-28",
+      "entry_price": 306.82,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed003_H2_tw_6640",
+      "market": "TPEx",
+      "symbol": "6640",
+      "entry_date": "2026-12-28",
+      "entry_price": 602.0,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed003_H2_tw_1560",
+      "market": "TWSE",
+      "symbol": "1560",
+      "entry_date": "2026-12-28",
+      "entry_price": 573.0,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed003_H2_us_ROG",
+      "market": "US",
+      "symbol": "ROG",
+      "entry_date": "2026-12-28",
+      "entry_price": 119.73,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed004_H1_tw_4919",
+      "market": "TWSE",
+      "symbol": "4919",
+      "entry_date": "2026-12-28",
+      "entry_price": 121.5,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed004_H1_us_ARM",
+      "market": "US",
+      "symbol": "ARM",
+      "entry_date": "2026-12-28",
+      "entry_price": 184.79,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed004_H1_us_NXPI",
+      "market": "US",
+      "symbol": "NXPI",
+      "entry_date": "2026-12-28",
+      "entry_price": 267.52,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed004_H1_us_ULS",
+      "market": "US",
+      "symbol": "ULS",
+      "entry_date": "2026-12-28",
+      "entry_price": 81.12,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed004_H2_tw_1519",
+      "market": "TWSE",
+      "symbol": "1519",
+      "entry_date": "2026-12-28",
+      "entry_price": 611.0,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed004_H2_tw_1513",
+      "market": "TWSE",
+      "symbol": "1513",
+      "entry_date": "2026-12-28",
+      "entry_price": 139.5,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed004_H2_tw_1503",
+      "market": "TWSE",
+      "symbol": "1503",
+      "entry_date": "2026-12-28",
+      "entry_price": 172.0,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed004_H2_tw_1514",
+      "market": "TWSE",
+      "symbol": "1514",
+      "entry_date": "2026-12-28",
+      "entry_price": 75.3,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed004_H2_us_ETN",
+      "market": "US",
+      "symbol": "ETN",
+      "entry_date": "2026-12-28",
+      "entry_price": 335.28,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed004_H2_us_PWR",
+      "market": "US",
+      "symbol": "PWR",
+      "entry_date": "2026-12-28",
+      "entry_price": 667.85,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed004_H2_us_GEV",
+      "market": "US",
+      "symbol": "GEV",
+      "entry_date": "2026-12-28",
+      "entry_price": 813.74,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed005_H1_tw_4755",
+      "market": "TWSE",
+      "symbol": "4755",
+      "entry_date": "2026-12-28",
+      "entry_price": 108.0,
+      "signal_type": "critical_landmine",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed005_H1_tw_1773",
+      "market": "TWSE",
+      "symbol": "1773",
+      "entry_date": "2026-12-28",
+      "entry_price": 134.5,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed005_H1_tw_3680",
+      "market": "TPEx",
+      "symbol": "3680",
+      "entry_date": "2026-12-28",
+      "entry_price": 380.0,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed005_H1_us_ENTG",
+      "market": "US",
+      "symbol": "ENTG",
+      "entry_date": "2026-12-28",
+      "entry_price": 143.93,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed005_H1_us_DD",
+      "market": "US",
+      "symbol": "DD",
+      "entry_date": "2026-12-28",
+      "entry_price": 151.87,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed005_H2_tw_6196",
+      "market": "TWSE",
+      "symbol": "6196",
+      "entry_date": "2026-12-28",
+      "entry_price": 294.5,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed005_H2_tw_3131",
+      "market": "TPEx",
+      "symbol": "3131",
+      "entry_date": "2026-12-28",
+      "entry_price": 1100.0,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed005_H2_us_ECL",
+      "market": "US",
+      "symbol": "ECL",
+      "entry_date": "2026-12-28",
+      "entry_price": 306.82,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed005_H2_us_AMAT",
+      "market": "US",
+      "symbol": "AMAT",
+      "entry_date": "2026-12-28",
+      "entry_price": 297.52,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed006_H1_tw_8341",
+      "market": "TWSE",
+      "symbol": "8341",
+      "entry_date": "2026-12-28",
+      "entry_price": 71.3,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed006_H1_tw_6803",
+      "market": "TPEx",
+      "symbol": "6803",
+      "entry_date": "2026-12-28",
+      "entry_price": 249.0,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed006_H1_us_WM",
+      "market": "US",
+      "symbol": "WM",
+      "entry_date": "2026-12-28",
+      "entry_price": 241.52,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed006_H1_us_RSG",
+      "market": "US",
+      "symbol": "RSG",
+      "entry_date": "2026-12-28",
+      "entry_price": 248.44,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed006_H1_us_CWST",
+      "market": "US",
+      "symbol": "CWST",
+      "entry_date": "2026-12-28",
+      "entry_price": 97.67,
+      "signal_type": "incubate",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed006_H2_tw_1514",
+      "market": "TWSE",
+      "symbol": "1514",
+      "entry_date": "2026-12-28",
+      "entry_price": 75.3,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed006_H2_tw_2515",
+      "market": "TWSE",
+      "symbol": "2515",
+      "entry_date": "2026-12-28",
+      "entry_price": 9.19,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed006_H2_us_URI",
+      "market": "US",
+      "symbol": "URI",
+      "entry_date": "2026-12-28",
+      "entry_price": 1139.3101,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "salon_ed006_H2_us_PWR",
+      "market": "US",
+      "symbol": "PWR",
+      "entry_date": "2026-12-28",
+      "entry_price": 667.85,
+      "signal_type": "archive",
+      "checkpoints": {}
+    },
+    {
+      "key": "redteam_2026-12-28_override_3231",
+      "market": "TWSE",
+      "symbol": "3231",
+      "entry_date": "2026-12-28",
+      "entry_price": 146.5,
+      "signal_type": "redteam_override",
+      "checkpoints": {}
+    },
+    {
+      "key": "redteam_2026-12-28_override_2317",
+      "market": "TWSE",
+      "symbol": "2317",
+      "entry_date": "2026-12-28",
+      "entry_price": 223.0,
+      "signal_type": "redteam_override",
+      "checkpoints": {}
+    }
+  ],
+  "updated_checkpoints": 0,
+  "llm_calls": [
+    {
+      "round": 1,
+      "stage": "generator",
+      "model": "gemini-3-flash-preview",
+      "prompt_tokens": 5592,
+      "output_tokens": 1109,
+      "total_tokens": 8209
+    },
+    {
+      "round": 1,
+      "stage": "judge",
+      "model": "gemini-3-flash-preview",
+      "prompt_tokens": 5431,
+      "output_tokens": 326,
+      "total_tokens": 6976
+    },
+    {
+      "round": 1,
+      "stage": "judge",
+      "model": "gemini-3-flash-preview",
+      "prompt_tokens": 5633,
+      "output_tokens": 362,
+      "total_tokens": 7127
+    },
+    {
+      "round": 2,
+      "stage": "generator",
+      "model": "gemini-3-flash-preview",
+      "prompt_tokens": 5868,
+      "output_tokens": 940,
+      "total_tokens": 8108
+    },
+    {
+      "round": 2,
+      "stage": "judge",
+      "model": "gemini-3-flash-preview",
+      "prompt_tokens": 5847,
+      "output_tokens": 367,
+      "total_tokens": 7612
+    },
+    {
+      "round": 2,
+      "stage": "judge",
+      "model": "gemini-3-flash-preview",
+      "prompt_tokens": 5897,
+      "output_tokens": 339,
+      "total_tokens": 7665
+    },
+    {
+      "round": 3,
+      "stage": "generator",
+      "model": "gemini-3-flash-preview",
+      "prompt_tokens": 5856,
+      "output_tokens": 1047,
+      "total_tokens": 8571
+    },
+    {
+      "round": 3,
+      "stage": "judge",
+      "model": "gemini-3-flash-preview",
+      "prompt_tokens": 5876,
+      "output_tokens": 337,
+      "total_tokens": 8778
+    },
+    {
+      "round": 3,
+      "stage": "judge",
+      "model": "gemini-3-flash-preview",
+      "prompt_tokens": 5905,
+      "output_tokens": 373,
+      "total_tokens": 7884
+    }
+  ]
+}
