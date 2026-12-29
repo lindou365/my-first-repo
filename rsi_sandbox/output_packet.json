@@ -2,22 +2,22 @@
   "schema_version": 1,
   "session_mode": "loop",
   "mode": "public-live",
-  "generated_at_utc": "2026-12-29T15:46:54Z",
+  "generated_at_utc": "2026-12-29T15:48:02Z",
   "from_version": "v004",
   "to_version": "v006",
   "promoted": true,
   "decision": "PROMOTED",
-  "reason": "第 3 輪候選 cand_contrastive 通過硬紅線與盲測 A/B（Δ +2.30；缺陷預防 22.8→23.5；創意保留 21.5/25）",
-  "stop_reason": "IN_PROGRESS",
-  "rounds_executed": 3,
-  "read_back_count": 2,
-  "checkpoint_count": 1,
+  "reason": "Gemini API 異常或額度受限，已安全停機並保留最後通過版本。",
+  "stop_reason": "API_QUOTA_OR_ERROR",
+  "rounds_executed": 4,
+  "read_back_count": 4,
+  "checkpoint_count": 2,
   "resumed_from_previous_output": true,
   "max_rounds": 30,
   "max_runtime_minutes": 240.0,
   "max_tokens": 1500000,
-  "total_tokens": 79190,
-  "elapsed_minutes": 2.3,
+  "total_tokens": 104649,
+  "elapsed_minutes": 3.43,
   "rounds_log": [
     {
       "round": 1,
@@ -39,13 +39,20 @@
       "resulting_version": "v006",
       "delta": 2.3,
       "promoted": true
+    },
+    {
+      "round": 4,
+      "winner_id": null,
+      "resulting_version": "v006",
+      "delta": null,
+      "promoted": false
     }
   ],
   "comparisons": [
     {
       "candidate_id": "cand_conservative",
-      "strategy": "外科手術式微調：針對 AI 迴聲室、高 PE 誤判及 Regime 分歧進行硬性規則補強。",
-      "rationale": "針對 verifier 報告中高達 4 次的高 PE 擁擠標的誤判與 AI 題材過度集中（4 連續期）進行修正。強化 Ideator 的題材熔斷機制，並在 Mapper 端設立 PE 硬紅線。同時規範總裁判在 Regime 分歧時的量化義務，避免感性判斷。",
+      "strategy": "外科手術式精確修復，針對高 PE 擁擠度與 AI 迴聲室進行硬性隔離。",
+      "rationale": "針對 Verifier 指出的 4 次高 PE 誤判與 4 次 CRITICAL 地雷誤入，強化 Mapper 的准入門檻；同時針對 Ideator 的 AI 依賴症設定物理斷路，並修正總裁判在 Regime 分歧時的量化要求。",
       "changed_roles": [
         "salon_wild_ideator",
         "salon_chain_mapper",
@@ -57,70 +64,72 @@
       },
       "judge_model": "gemini-3-flash-preview",
       "baseline_scores": {
-        "defect_prevention": 23.8,
-        "creativity_preservation": 22.5,
-        "grounding_falsifiability": 24.2,
-        "conciseness_non_bloat": 21.5,
-        "total": 92.0
+        "defect_prevention": 24.2,
+        "creativity_preservation": 21.5,
+        "grounding_falsifiability": 24.5,
+        "conciseness_non_bloat": 20.8,
+        "total": 91.0
       },
       "candidate_scores": {
-        "defect_prevention": 20.5,
-        "creativity_preservation": 19.0,
-        "grounding_falsifiability": 21.0,
-        "conciseness_non_bloat": 22.8,
-        "total": 83.3
+        "defect_prevention": 22.5,
+        "creativity_preservation": 23.2,
+        "grounding_falsifiability": 21.5,
+        "conciseness_non_bloat": 22.5,
+        "total": 89.7
       },
-      "delta": -8.7,
-      "reasoning": "Policy_A 在缺陷預防與接地性上表現卓越，特別是針對 eval_cases 中提到的 AI ODM 廠現金流誤判問題（3231/2317），精確區分了『累計 OCF』與『單季邊際 FCF』的轉折，這在實務中極具價值。Policy_B 雖然在題材熔斷上更為激進，但 4.5 的預期差門檻過於僵化，且缺乏對現金流細節的仲裁邏輯。兩者皆成功吸收了營收純度溯源（6803）與低流動性雜訊過濾（4755）的教訓，但 Policy_A 的仲裁準則更具可證偽性與財務深度。",
+      "delta": -1.3,
+      "reasoning": "Policy_A 在『缺陷預防』與『接地性』展現極強的針對性。其針對 6803 案例精確要求核對『10月後營收年增主因』，並在總裁判與審計官雙重角色中嵌入『OCF vs FCF 邊際轉折』準則，有效對沖了 eval_cases 中最嚴重的現金流誤判風險（如 3231 案例）。Policy B 雖然在『預期差門檻』設定更高（4.5），有利於推動非共識探索，但在總裁判層級缺乏對現金流轉折的最後防線。Policy A 引入具體代號（3231）作為判讀範例，顯著提升了指令的可執行性與可證偽操作精度。",
       "promoted_eligible": false,
       "reject_reasons": [
-        "A/B 總分差 -8.70 未達門檻 +2.0",
-        "缺陷預防分未嚴格高於現有基準版",
-        "創意保留分下滑超過 1.0 分（防止過度制約僵化）"
+        "A/B 總分差 -1.30 未達門檻 +2.0",
+        "缺陷預防分未嚴格高於現有基準版"
       ],
       "status": "REJECTED_BENCHMARK"
     },
     {
       "candidate_id": "cand_contrastive",
-      "strategy": "正反對比強化：聚焦現金流邊際轉折、一次性收益辯證與低流動性雜訊過濾。",
-      "rationale": "針對 3231/2317 的現金流誤判（累計 vs 邊際）與 8341 的收益性質（一次性 vs 常態）進行邏輯對比。在 Forensic 角色引入單季轉折點檢核，在 Reality Check 引入政策專案拆解，並針對低量股（如 4755）提供籌碼雜訊過濾機制。",
+      "strategy": "正反對比強化策略，透過『邊際轉折』與『一次性 vs 常態』的辯證提升判斷精度。",
+      "rationale": "利用 3231 緯創與 8341 日友的案例，強化紅隊對現金流與毛利結構的判讀能力，防止將短期政策紅利誤判為長期競爭力，並區分低流動性雜訊與真實出貨。",
       "changed_roles": [
         "salon_chain_mapper",
         "salon_reality_check",
         "redteam_forensic_officer"
       ],
       "blind_assignment": {
-        "candidate_was": "Policy_B",
-        "baseline_was": "Policy_A"
+        "candidate_was": "Policy_A",
+        "baseline_was": "Policy_B"
       },
       "judge_model": "gemini-3-flash-preview",
       "baseline_scores": {
-        "defect_prevention": 22.8,
-        "creativity_preservation": 21.2,
-        "grounding_falsifiability": 22.5,
-        "conciseness_non_bloat": 23.2,
-        "total": 89.7
+        "defect_prevention": 23.8,
+        "creativity_preservation": 21.5,
+        "grounding_falsifiability": 23.5,
+        "conciseness_non_bloat": 22.0,
+        "total": 90.8
       },
       "candidate_scores": {
-        "defect_prevention": 23.5,
-        "creativity_preservation": 21.5,
-        "grounding_falsifiability": 24.2,
-        "conciseness_non_bloat": 22.8,
-        "total": 92.0
+        "defect_prevention": 21.5,
+        "creativity_preservation": 22.0,
+        "grounding_falsifiability": 20.5,
+        "conciseness_non_bloat": 23.0,
+        "total": 87.0
       },
-      "delta": 2.3,
-      "reasoning": "兩份策略均精確對應了 eval_cases 中的核心缺陷（如高 PE 擁擠、AI 迴聲室、以及 6803/8341 的營收純度問題）。Policy_A 的優勢在於對『數據缺失（Data Gap）』提供了明確的降級處理機制，有效防止在資訊不足時過度推論。然而，Policy_B 在『接地與可證偽性』上表現更優，其增設的 Forensic Officer 角色針對 3231/2317 的現金流爭議（OCF vs FCF）提供了極為專業的審計邏輯，並引入同業對比（如廣達）與營運資金週期分析，這對於處理高複雜度財報缺陷至關重要。Policy_B 將現金流邏輯從仲裁官下放到專門的法證官，更符合專業分工與證據鏈閉環。",
-      "promoted_eligible": true,
-      "reject_reasons": [],
-      "status": "ELIGIBLE"
+      "delta": -3.8,
+      "reasoning": "Policy_B 在缺陷預防與接地性上顯著優於 Policy_A。關鍵差異在於 Policy_B 針對 eval_cases 中暴露的『偽傳產（實則半導體連動）』與『低流動性籌碼誤判』提供了更具體的審計協議（如營收純度溯源與 TMAH 具體案例），能有效攔截 6803 與 4755 等複雜案例的誤判。此外，Policy_B 將 PE > 35x 的禁令直接寫入准入標準，對 crowded_high_pe 缺陷的防禦更為強硬。Policy_A 雖然精簡，但在處理『隱性科技連動』的識別上缺乏具體操作指引。",
+      "promoted_eligible": false,
+      "reject_reasons": [
+        "A/B 總分差 -3.80 未達門檻 +2.0",
+        "缺陷預防分未嚴格高於現有基準版"
+      ],
+      "status": "REJECTED_BENCHMARK"
     }
   ],
-  "winner_id": "cand_contrastive",
+  "winner_id": null,
   "final_registry": {
     "schema_version": 1,
     "version": "v006",
     "parent_version": "v004",
-    "promotion_reason": "第 3 輪候選 cand_contrastive 通過硬紅線與盲測 A/B（Δ +2.30；缺陷預防 22.8→23.5；創意保留 21.5/25）",
+    "promotion_reason": "Gemini API 異常或額度受限，已安全停機並保留最後通過版本。",
     "roles": {
       "salon_wild_ideator": [
         "強制題材輪動協議：連續 2 期涉及 AI 或半導體硬體後，第 3 期強制禁止產出相關假說。必須轉向生技、傳統基礎設施、民生必需品或具備『嫌惡屬性』的現金流產業。",
@@ -1305,6 +1314,30 @@
       "prompt_tokens": 657,
       "output_tokens": 267,
       "total_tokens": 1900
+    },
+    {
+      "round": 4,
+      "stage": "generator",
+      "model": "gemini-3-flash-preview",
+      "prompt_tokens": 6534,
+      "output_tokens": 1141,
+      "total_tokens": 8895
+    },
+    {
+      "round": 4,
+      "stage": "judge",
+      "model": "gemini-3-flash-preview",
+      "prompt_tokens": 6348,
+      "output_tokens": 340,
+      "total_tokens": 8645
+    },
+    {
+      "round": 4,
+      "stage": "judge",
+      "model": "gemini-3-flash-preview",
+      "prompt_tokens": 6324,
+      "output_tokens": 326,
+      "total_tokens": 7919
     }
   ]
 }
