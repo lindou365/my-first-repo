@@ -2,22 +2,22 @@
   "schema_version": 1,
   "session_mode": "loop",
   "mode": "public-live",
-  "generated_at_utc": "2026-12-29T15:58:13Z",
+  "generated_at_utc": "2026-12-29T15:59:01Z",
   "from_version": "v006",
   "to_version": "v007",
   "promoted": true,
   "decision": "PROMOTED",
-  "reason": "第 1 輪候選 cand_contrastive 通過硬紅線與盲測 A/B（Δ +12.30；缺陷預防 20.2→23.8；創意保留 22.5/25）",
-  "stop_reason": "IN_PROGRESS",
+  "reason": "Gemini API 異常或額度受限，已安全停機並保留最後通過版本。",
+  "stop_reason": "API_QUOTA_OR_ERROR",
   "rounds_executed": 1,
-  "read_back_count": 0,
-  "checkpoint_count": 0,
+  "read_back_count": 1,
+  "checkpoint_count": 1,
   "resumed_from_previous_output": true,
   "max_rounds": 30,
   "max_runtime_minutes": 240.0,
   "max_tokens": 1500000,
-  "total_tokens": 26785,
-  "elapsed_minutes": 0.72,
+  "total_tokens": 44618,
+  "elapsed_minutes": 1.51,
   "rounds_log": [
     {
       "round": 1,
@@ -104,7 +104,7 @@
     "schema_version": 1,
     "version": "v007",
     "parent_version": "v006",
-    "promotion_reason": "第 1 輪候選 cand_contrastive 通過硬紅線與盲測 A/B（Δ +12.30；缺陷預防 20.2→23.8；創意保留 22.5/25）",
+    "promotion_reason": "Gemini API 異常或額度受限，已安全停機並保留最後通過版本。",
     "roles": {
       "salon_wild_ideator": [
         "嫌惡資產強制輪動：連續 2 期涉及 AI 或半導體後，第 3 期強制禁止產出相關假說。必須轉向生技、老化基建或具備『嫌惡屬性』的現金流產業（如廢棄物、殯葬）。",
@@ -1207,6 +1207,22 @@
       "prompt_tokens": 6361,
       "output_tokens": 398,
       "total_tokens": 8059
+    },
+    {
+      "round": 2,
+      "stage": "generator",
+      "model": "gemini-3-flash-preview",
+      "prompt_tokens": 6371,
+      "output_tokens": 1124,
+      "total_tokens": 9922
+    },
+    {
+      "round": 2,
+      "stage": "judge",
+      "model": "gemini-3-flash-preview",
+      "prompt_tokens": 6293,
+      "output_tokens": 337,
+      "total_tokens": 7911
     }
   ]
 }
