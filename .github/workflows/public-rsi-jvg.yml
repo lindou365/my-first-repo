@@ -1,20 +1,39 @@
 name: Public RSI-JVG Compute Runner (Max 4h/Day, Zero-PII)
 
 on:
+  schedule:
+    # 台灣時間 (UTC+8) 每天 22:00 啟動（22:00–02:00，單日最多跑 4 小時）
+    - cron: "0 14 * * *"
   workflow_dispatch:
     inputs:
       sandbox_branch:
         description: "暫存交換分支名稱（不可使用 main）"
         required: false
         default: "rsi-sandbox/session"
-      max_rounds:
-        description: "最多演化輪數（1-12）"
+      mode:
+        description: "執行模式（loop = 輸出→讀回連續迴圈；single = 單次短跑）"
         required: false
-        default: "3"
+        default: "loop"
+        type: choice
+        options:
+          - "loop"
+          - "single"
+      max_rounds:
+        description: "單日最多演化輪數（排程預設 30，硬上限 100）"
+        required: false
+        default: "30"
       max_runtime_minutes:
-        description: "單次運算時間上限（分鐘，硬上限 240，配合 Job 250 分鐘）"
+        description: "單日運算時間上限（分鐘，硬上限 240＝4 小時，配合 Job 250 分鐘）"
         required: false
         default: "240"
+      max_tokens:
+        description: "單日 Token 上限（避免 Gemini API 費用暴衝，預設 1500000）"
+        required: false
+        default: "1500000"
+      checkpoint_every:
+        description: "每隔幾輪自動存檔推回暫存分支（預設 3）"
+        required: false
+        default: "3"
       auto_promote:
         description: "通過硬紅線與盲測 A/B 門檻時自動進版（true/false）"
         required: false
@@ -41,7 +60,7 @@ permissions:
 
 jobs:
   public-compute:
-    if: github.actor == github.repository_owner || github.actor == '987989-droid'
+    if: github.event_name == 'schedule' || github.actor == github.repository_owner || github.actor == '987989-droid'
     runs-on: ubuntu-latest
     timeout-minutes: 250
     steps:
@@ -60,7 +79,7 @@ jobs:
           python3 -m unittest discover -s tests -v
           python3 -m cli.privacy_check --all
 
-      - name: Fetch sanitized input packet from temporary sandbox branch
+      - name: Fetch sanitized input & previous output from temporary sandbox branch
         env:
           INPUT_SANDBOX_BRANCH: ${{ inputs.sandbox_branch || 'rsi-sandbox/session' }}
           INPUT_USE_MOCK: ${{ inputs.use_mock || 'false' }}
@@ -70,6 +89,7 @@ jobs:
             echo "ERROR: sandbox_branch must not be main/master" >&2
             exit 1
           fi
+          rm -f "${RUNNER_TEMP}/prev_output_packet.json"
           if [ "${INPUT_USE_MOCK}" = "true" ]; then
             python3 - <<'PY'
           import json
@@ -86,27 +106,76 @@ jobs:
           }), encoding="utf-8")
           PY
           else
-            git fetch origin "${INPUT_SANDBOX_BRANCH}"
+            git fetch origin "+refs/heads/${INPUT_SANDBOX_BRANCH}:refs/remotes/origin/${INPUT_SANDBOX_BRANCH}"
             git show "origin/${INPUT_SANDBOX_BRANCH}:rsi_sandbox/input_packet.json" > "${RUNNER_TEMP}/input_packet.json"
+            if git cat-file -e "origin/${INPUT_SANDBOX_BRANCH}:rsi_sandbox/output_packet.json" 2>/dev/null; then
+              git show "origin/${INPUT_SANDBOX_BRANCH}:rsi_sandbox/output_packet.json" > "${RUNNER_TEMP}/prev_output_packet.json"
+              python3 -m cli.privacy_check "${RUNNER_TEMP}/prev_output_packet.json"
+            fi
           fi
           python3 -m cli.privacy_check "${RUNNER_TEMP}/input_packet.json"
 
       - name: Run bounded RSI-JVG compute (public mode, max 240m inside 250m job)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          INPUT_MAX_ROUNDS: ${{ inputs.max_rounds || '3' }}
+          INPUT_SANDBOX_BRANCH: ${{ inputs.sandbox_branch || 'rsi-sandbox/session' }}
+          INPUT_MODE: ${{ inputs.mode || 'loop' }}
+          INPUT_MAX_ROUNDS: ${{ inputs.max_rounds || '30' }}
           INPUT_MAX_RUNTIME_MINUTES: ${{ inputs.max_runtime_minutes || '240' }}
+          INPUT_MAX_TOKENS: ${{ inputs.max_tokens || '1500000' }}
+          INPUT_CHECKPOINT_EVERY: ${{ inputs.checkpoint_every || '3' }}
           INPUT_AUTO_PROMOTE: ${{ inputs.auto_promote || 'true' }}
           INPUT_USE_MOCK: ${{ inputs.use_mock || 'false' }}
         run: |
           set -euo pipefail
-          ARGS=(
-            run
-            --input "${RUNNER_TEMP}/input_packet.json"
-            --output "${RUNNER_TEMP}/output_packet.json"
-            --max-rounds "${INPUT_MAX_ROUNDS}"
-            --max-runtime-minutes "${INPUT_MAX_RUNTIME_MINUTES}"
-          )
+          if [ "${INPUT_MODE}" = "loop" ]; then
+            ARGS=(
+              loop
+              --input "${RUNNER_TEMP}/input_packet.json"
+              --output "${RUNNER_TEMP}/output_packet.json"
+              --max-rounds "${INPUT_MAX_ROUNDS}"
+              --max-runtime-minutes "${INPUT_MAX_RUNTIME_MINUTES}"
+              --max-tokens "${INPUT_MAX_TOKENS}"
+              --checkpoint-every "${INPUT_CHECKPOINT_EVERY}"
+              --cooldown-seconds 5
+            )
+            if [ -f "${RUNNER_TEMP}/prev_output_packet.json" ]; then
+              ARGS+=(--resume-from "${RUNNER_TEMP}/prev_output_packet.json")
+            fi
+            if [ "${INPUT_USE_MOCK}" != "true" ]; then
+              cat > "${RUNNER_TEMP}/push_checkpoint.sh" <<'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          OUT_FILE="$1"
+          BRANCH="${INPUT_SANDBOX_BRANCH}"
+          python3 -m cli.privacy_check "${OUT_FILE}"
+          git fetch origin "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}"
+          CKPT_DIR="${RUNNER_TEMP}/sandbox_ckpt"
+          rm -rf "${CKPT_DIR}"
+          git worktree add "${CKPT_DIR}" -B sandbox_ckpt "origin/${BRANCH}"
+          trap 'git worktree remove --force "${CKPT_DIR}" 2>/dev/null || true' EXIT
+          mkdir -p "${CKPT_DIR}/rsi_sandbox"
+          cp "${OUT_FILE}" "${CKPT_DIR}/rsi_sandbox/output_packet.json"
+          git -C "${CKPT_DIR}" config user.name "rsi-jvg-public-runner[bot]"
+          git -C "${CKPT_DIR}" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "${CKPT_DIR}" add rsi_sandbox/output_packet.json
+          if ! git -C "${CKPT_DIR}" diff --cached --quiet; then
+            git -C "${CKPT_DIR}" commit -m "chore(rsi-sandbox): checkpoint sanitized output packet [skip ci]"
+            git -C "${CKPT_DIR}" push origin "HEAD:${BRANCH}"
+          fi
+          EOF
+              chmod +x "${RUNNER_TEMP}/push_checkpoint.sh"
+              ARGS+=(--checkpoint-script "${RUNNER_TEMP}/push_checkpoint.sh")
+            fi
+          else
+            ARGS=(
+              run
+              --input "${RUNNER_TEMP}/input_packet.json"
+              --output "${RUNNER_TEMP}/output_packet.json"
+              --max-rounds "${INPUT_MAX_ROUNDS}"
+              --max-runtime-minutes "${INPUT_MAX_RUNTIME_MINUTES}"
+            )
+          fi
           if [ "${INPUT_AUTO_PROMOTE}" = "true" ]; then
             ARGS+=(--auto-promote)
           else
@@ -131,6 +200,7 @@ jobs:
           INPUT_SANDBOX_BRANCH: ${{ inputs.sandbox_branch || 'rsi-sandbox/session' }}
         run: |
           set -euo pipefail
+          git fetch origin "+refs/heads/${INPUT_SANDBOX_BRANCH}:refs/remotes/origin/${INPUT_SANDBOX_BRANCH}"
           WORK_DIR="${RUNNER_TEMP}/sandbox_work"
           git worktree add "${WORK_DIR}" -B sandbox_tmp "origin/${INPUT_SANDBOX_BRANCH}"
           mkdir -p "${WORK_DIR}/rsi_sandbox"

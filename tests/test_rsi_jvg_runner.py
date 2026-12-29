@@ -179,9 +179,141 @@ class TestPublicRsiJvgRunner(unittest.TestCase):
 
         wf = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "public-rsi-jvg.yml").read_text(encoding="utf-8")
         self.assertIn("timeout-minutes: 250", wf)
+        self.assertIn('cron: "0 14 * * *"', wf)
         self.assertIn("github.actor == github.repository_owner", wf)
+        self.assertIn("max_tokens", wf)
         self.assertIn("cli.privacy_check", wf)
         self.assertNotIn("investment-red-team-" + "private", wf)
+
+    def test_loop_resume_readback_checkpoints_and_token_cap(self) -> None:
+        class _TokenSpyGemini(_SpyPublicGemini):
+            def __init__(self, tokens_per_call: int = 400) -> None:
+                super().__init__("win_cold")
+                self.tokens_per_call = tokens_per_call
+
+            def generate_json(self, system_prompt: str, user_prompt: str, temperature: float = 0.2, timeout: float = 90.0):
+                parsed, stat = super().generate_json(system_prompt, user_prompt, temperature, timeout)
+                stat.total_tokens = self.tokens_per_call
+                stat.prompt_tokens = self.tokens_per_call - 50
+                stat.output_tokens = 50
+                return parsed, stat
+
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            prev_out = t / "prev_output_packet.json"
+            prev_out.write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "final_registry": {
+                            "schema_version": 1,
+                            "version": "v004",
+                            "roles": {
+                                r: (["既有條款：非科技題材需核對官方財報與籌碼。"] if r == "salon_wild_ideator" else [])
+                                for r in runner.ALLOWED_ROLES
+                            },
+                        },
+                        "refreshed_outcomes": [],
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            base_in = {
+                "current_registry": {"schema_version": 1, "version": "v001", "roles": {r: [] for r in runner.ALLOWED_ROLES}},
+                "verifier": {"health_score": 68.0, "defects": [{"tag": "ai_echo_chamber", "count": 2, "severity": "medium"}]},
+                "training_cases": [],
+                "outcome_entries": [],
+            }
+            out_path = t / "output_packet.json"
+            ckpts = []
+
+            def _ckpt_cb(p: Path, payload: Dict[str, Any]) -> bool:
+                ckpts.append((p.exists(), payload["rounds_executed"], payload["to_version"]))
+                return True
+
+            res = runner.run_public_loop(
+                base_input_packet=base_in,
+                output_path=out_path,
+                resume_from_path=prev_out,
+                max_rounds=5,
+                max_runtime_minutes=240.0,
+                max_tokens=1500,
+                max_no_promo_streak=8,
+                checkpoint_every=2,
+                cooldown_seconds=0.0,
+                auto_promote=True,
+                mock=False,
+                gemini=_TokenSpyGemini(tokens_per_call=400),  # type: ignore[arg-type]
+                on_checkpoint=_ckpt_cb,
+            )
+            self.assertTrue(out_path.exists())
+            self.assertTrue(res["resumed_from_previous_output"])
+            self.assertEqual(res["from_version"], "v004")
+            self.assertEqual(res["stop_reason"], "TOKEN_BUDGET_REACHED")
+            self.assertEqual(res["rounds_executed"], 2)
+            self.assertEqual(res["read_back_count"], 1)
+            self.assertGreaterEqual(res["total_tokens"], 1500)
+            self.assertGreaterEqual(len(ckpts), 1)
+            self.assertEqual(res["checkpoint_count"], len(ckpts))
+
+    def test_loop_api_circuit_breaker_never_promotes_mock(self) -> None:
+        class _FailJudgeGemini(_SpyPublicGemini):
+            def generate_json(self, system_prompt: str, user_prompt: str, temperature: float = 0.2, timeout: float = 90.0):
+                if "Generator" in system_prompt:
+                    return super().generate_json(system_prompt, user_prompt, temperature, timeout)
+                raise RuntimeError("HTTP 429 RESOURCE_EXHAUSTED")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out_path = Path(tmp) / "output_packet.json"
+            base_in = {
+                "current_registry": {"schema_version": 1, "version": "v001", "roles": {r: [] for r in runner.ALLOWED_ROLES}},
+                "verifier": {"health_score": 65.0, "defects": []},
+                "training_cases": [],
+                "outcome_entries": [],
+            }
+            res = runner.run_public_loop(
+                base_input_packet=base_in,
+                output_path=out_path,
+                max_rounds=3,
+                max_runtime_minutes=240.0,
+                cooldown_seconds=0.0,
+                auto_promote=True,
+                mock=False,
+                gemini=_FailJudgeGemini(),  # type: ignore[arg-type]
+            )
+            self.assertEqual(res["stop_reason"], "API_QUOTA_OR_ERROR")
+            self.assertFalse(res["promoted"])
+            self.assertEqual(res["from_version"], "v001")
+            self.assertEqual(res["to_version"], "v001")
+
+    def test_gemini_client_pins_first_working_model(self) -> None:
+        import os
+
+        client = runner.PublicGeminiClient(api_key="dummy-key", models=["m-missing", "m-good", "m-backup"])
+        seen = []
+
+        def _fake_call(model: str, *_args, **_kwargs):
+            seen.append(model)
+            if model == "m-missing":
+                raise RuntimeError("HTTP 404")
+            return {"ok": True}, runner.UsageStat(model=model, total_tokens=10)
+
+        client._call_model = _fake_call  # type: ignore[method-assign]
+        old_fast = os.environ.get("RSI_FAST_TEST")
+        os.environ["RSI_FAST_TEST"] = "1"
+        try:
+            _, u1 = client.generate_json("sys", "usr")
+            _, u2 = client.generate_json("sys", "usr")
+        finally:
+            if old_fast is None:
+                os.environ.pop("RSI_FAST_TEST", None)
+            else:
+                os.environ["RSI_FAST_TEST"] = old_fast
+
+        self.assertEqual(u1.model, "m-good")
+        self.assertEqual(u2.model, "m-good")
+        self.assertEqual(seen, ["m-missing", "m-good", "m-good"])
 
 
 if __name__ == "__main__":

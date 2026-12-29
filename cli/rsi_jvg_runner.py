@@ -15,6 +15,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import urllib.error
@@ -22,7 +23,7 @@ import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from cli.privacy_check import scan_text
 from cli.quote_fetch import fetch_equity_quote
@@ -51,6 +52,12 @@ MAX_DIRECTIVE_CHARS = 180
 MAX_ROLE_TOTAL_CHARS = 700
 MAX_RUNTIME_HARD_CAP_MINUTES = 240.0
 MAX_ROUNDS_HARD_CAP = 12
+MAX_LOOP_ROUNDS_HARD_CAP = 100
+DEFAULT_LOOP_MAX_ROUNDS = 30
+DEFAULT_LOOP_MAX_TOKENS = 1_500_000
+MAX_LOOP_TOKENS_HARD_CAP = 5_000_000
+DEFAULT_LOOP_CHECKPOINT_EVERY = 3
+DEFAULT_LOOP_MAX_NO_PROMO_STREAK = 8
 COLD_START_MIN_DELTA = 10.0
 COLD_START_MIN_CREATIVITY = 20.0
 STEADY_MIN_DELTA = 2.0
@@ -194,6 +201,7 @@ class PublicGeminiClient:
         else:
             self.models = list(DEFAULT_MODEL_CASCADE)
         self._discovered: Optional[List[str]] = None
+        self._pinned_model: Optional[str] = None
 
     @property
     def is_configured(self) -> bool:
@@ -270,29 +278,54 @@ class PublicGeminiClient:
             raise RuntimeError("GEMINI_API_KEY is not configured")
         errors: List[str] = []
         all_404 = True
-        for model in self.models:
-            try:
-                return self._call_model(model, system_prompt, user_prompt, temperature, timeout)
-            except urllib.error.HTTPError as exc:
-                err_body = ""
+        fast_test = os.environ.get("RSI_FAST_TEST") == "1"
+        retry_delay = 0.0 if fast_test else min(5.0, max(0.5, timeout * 0.1))
+
+        ordered_models: List[str] = []
+        if self._pinned_model:
+            ordered_models.append(self._pinned_model)
+        for m in self.models:
+            if m not in ordered_models:
+                ordered_models.append(m)
+
+        for model in ordered_models:
+            attempts = 2 if model == self._pinned_model else 1
+            for attempt in range(attempts):
                 try:
-                    err_body = exc.read().decode("utf-8", errors="replace")[:200]
-                except Exception:
-                    pass
-                errors.append(f"{model}: HTTP {exc.code}")
-                if exc.code != 404:
+                    res = self._call_model(model, system_prompt, user_prompt, temperature, timeout)
+                    self._pinned_model = model
+                    return res
+                except urllib.error.HTTPError as exc:
+                    err_body = ""
+                    try:
+                        err_body = exc.read().decode("utf-8", errors="replace")[:200]
+                    except Exception:
+                        pass
+                    errors.append(f"{model}: HTTP {exc.code}")
+                    if exc.code != 404:
+                        all_404 = False
+                    transient = exc.code in {429, 500, 503} or "RESOURCE_EXHAUSTED" in err_body
+                    if transient and attempt + 1 < attempts:
+                        if retry_delay > 0:
+                            time.sleep(retry_delay)
+                        continue
+                    if exc.code == 404 or transient:
+                        break
+                    raise RuntimeError(f"Gemini HTTP {exc.code} on {model}") from exc
+                except Exception as exc:
                     all_404 = False
-                if exc.code in {404, 429, 500, 503} or "RESOURCE_EXHAUSTED" in err_body:
-                    continue
-                raise RuntimeError(f"Gemini HTTP {exc.code} on {model}") from exc
-            except Exception as exc:
-                all_404 = False
-                errors.append(f"{model}: {type(exc).__name__}")
-                continue
+                    errors.append(f"{model}: {type(exc).__name__}")
+                    if attempt + 1 < attempts:
+                        if retry_delay > 0:
+                            time.sleep(retry_delay)
+                        continue
+                    break
         if all_404:
-            for model in [m for m in self._discover_models() if m not in self.models]:
+            for model in [m for m in self._discover_models() if m not in ordered_models]:
                 try:
-                    return self._call_model(model, system_prompt, user_prompt, temperature, timeout)
+                    res = self._call_model(model, system_prompt, user_prompt, temperature, timeout)
+                    self._pinned_model = model
+                    return res
                 except Exception as exc:
                     errors.append(f"{model}(disc): {type(exc).__name__}")
                     continue
@@ -759,6 +792,474 @@ def verify_packet_zero_pii(packet_path: Path, text: str) -> List[str]:
     return [f"[{f.severity}] ({f.rule}) L{f.line}: {f.message}" for f in findings]
 
 
+def seed_packet_from_previous_output(
+    base_packet: Dict[str, Any],
+    prev_output: Optional[Dict[str, Any]],
+) -> Tuple[Dict[str, Any], bool]:
+    """Resume registry state & refreshed outcomes from a prior valid output_packet.json."""
+    seeded = copy.deepcopy(base_packet)
+    if not isinstance(prev_output, dict):
+        return seeded, False
+    prev_reg = prev_output.get("final_registry")
+    if not isinstance(prev_reg, dict):
+        return seeded, False
+    reg_ok, _ = validate_overlay_registry(prev_reg)
+    if not reg_ok:
+        return seeded, False
+    base_ver = _parse_version_num(str((base_packet.get("current_registry") or {}).get("version") or "v000"))
+    prev_ver = _parse_version_num(str(prev_reg.get("version") or "v000"))
+    if prev_ver < base_ver:
+        return seeded, False
+    seeded["current_registry"] = copy.deepcopy(prev_reg)
+    if isinstance(prev_output.get("refreshed_outcomes"), list) and prev_output["refreshed_outcomes"]:
+        seeded["outcome_entries"] = copy.deepcopy(prev_output["refreshed_outcomes"])
+    return seeded, True
+
+
+def _build_cycle_exploration_notes(
+    base_notes: str,
+    cycle_idx: int,
+    no_promo_streak: int,
+    recent_rejects: Sequence[str],
+    recent_winners: Sequence[str],
+) -> str:
+    """Build compact zero-PII exploration feedback for the next refinement cycle."""
+    parts: List[str] = []
+    if base_notes:
+        parts.append(base_notes[:400])
+    parts.append(f"[迴圈狀態] 第 {cycle_idx} 輪｜連續未進版 {no_promo_streak} 輪。")
+    if recent_winners:
+        parts.append("近期勝出：" + " / ".join(str(w)[:80] for w in recent_winners[-3:]))
+    if recent_rejects:
+        parts.append("近期被拒（請避免重複）：" + " / ".join(str(r)[:80] for r in recent_rejects[-3:]))
+    if no_promo_streak > 0:
+        parts.append("請切換至尚未充分補強的角色或採取對比式微調，同時嚴守硬紅線並保留創意發散空間。")
+    return "\n".join(parts)[:1200]
+
+
+def _write_json_atomic_zero_pii(path: Path, payload: Dict[str, Any]) -> None:
+    """Atomically write JSON after verifying zero-PII compliance."""
+    text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+    issues = verify_packet_zero_pii(path, text)
+    if issues:
+        raise RuntimeError("Output packet failed zero-PII scan: " + "; ".join(issues[:5]))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.with_suffix(path.suffix + ".tmp")
+    tmp_path.write_text(text, encoding="utf-8")
+    os.replace(tmp_path, path)
+
+
+def run_public_loop(
+    base_input_packet: Dict[str, Any],
+    output_path: Path,
+    resume_from_path: Optional[Path] = None,
+    max_rounds: int = DEFAULT_LOOP_MAX_ROUNDS,
+    max_runtime_minutes: float = MAX_RUNTIME_HARD_CAP_MINUTES,
+    max_tokens: int = DEFAULT_LOOP_MAX_TOKENS,
+    max_no_promo_streak: int = DEFAULT_LOOP_MAX_NO_PROMO_STREAK,
+    checkpoint_every: int = DEFAULT_LOOP_CHECKPOINT_EVERY,
+    cooldown_seconds: float = 0.0,
+    auto_promote: bool = True,
+    mock: bool = False,
+    gemini: Optional[PublicGeminiClient] = None,
+    on_checkpoint: Optional[Callable[[Path, Dict[str, Any]], bool]] = None,
+) -> Dict[str, Any]:
+    """Run bounded continuous output -> read-back -> refine RSI-JVG cycles."""
+    t_start = time.monotonic()
+    eff_max_runtime = max(1.0, min(MAX_RUNTIME_HARD_CAP_MINUTES, float(max_runtime_minutes)))
+    eff_max_rounds = max(1, min(MAX_LOOP_ROUNDS_HARD_CAP, int(max_rounds)))
+    eff_max_tokens = max(1000, min(MAX_LOOP_TOKENS_HARD_CAP, int(max_tokens)))
+    eff_checkpoint_every = max(1, int(checkpoint_every))
+    eff_no_promo_limit = max(0, int(max_no_promo_streak))
+    deadline = t_start + eff_max_runtime * 60.0
+    margin_sec = 120.0 if eff_max_runtime >= 5.0 else 0.0
+
+    prev_output: Optional[Dict[str, Any]] = None
+    if resume_from_path is not None and resume_from_path.exists():
+        prev_text = resume_from_path.read_text(encoding="utf-8")
+        prev_issues = verify_packet_zero_pii(resume_from_path, prev_text)
+        if prev_issues:
+            raise RuntimeError("Resume packet failed zero-PII scan: " + "; ".join(prev_issues[:5]))
+        prev_output = json.loads(prev_text)
+
+    seeded_packet, resumed = seed_packet_from_previous_output(base_input_packet, prev_output)
+
+    current_registry = copy.deepcopy(seeded_packet.get("current_registry") or {})
+    if not isinstance(current_registry.get("roles"), dict):
+        current_registry["roles"] = {r: [] for r in ALLOWED_ROLES}
+    start_version = str(current_registry.get("version") or "v000")
+    cur_version = start_version
+    cur_roles = {r: list((current_registry.get("roles") or {}).get(r) or []) for r in ALLOWED_ROLES}
+
+    verifier = dict(seeded_packet.get("verifier") or {})
+    dataset = list(seeded_packet.get("training_cases") or [])
+    base_notes = str(seeded_packet.get("external_notes") or "").strip()[:1200]
+    outcome_entries = list(seeded_packet.get("outcome_entries") or [])
+    prioritized_cases = [c for c in dataset if c.get("severity") in {"high", "medium", "positive"}][-14:]
+
+    # Refresh public market T+N quotes once per daily session
+    refreshed_outcomes, updated_checkpoints = refresh_public_outcomes(outcome_entries, mock=mock)
+
+    client = gemini if gemini is not None else PublicGeminiClient()
+    if not mock and not client.is_configured:
+        raise RuntimeError("GEMINI_API_KEY is not configured")
+
+    rounds_log: List[Dict[str, Any]] = []
+    llm_calls: List[Dict[str, Any]] = []
+    last_comparisons: List[Dict[str, Any]] = []
+    recent_rejects: List[str] = []
+    recent_winners: List[str] = []
+    consecutive_no_promo = 0
+    stop_reason = "MAX_ROUNDS_REACHED"
+    last_winner_id: Optional[str] = None
+    last_reason = "尚未產生候選版本。"
+    promoted_any = False
+    read_back_count = 0
+    checkpoint_count = 0
+    total_tokens_used = 0
+    parent_version = str(current_registry.get("parent_version") or "")
+    promo_reason_stored = str(current_registry.get("promotion_reason") or "")
+
+    def _assemble_packet(stop_val: str) -> Dict[str, Any]:
+        elapsed = round((time.monotonic() - t_start) / 60.0, 2)
+        final_reg = {
+            "schema_version": 1,
+            "version": cur_version,
+            "parent_version": start_version if promoted_any else parent_version,
+            "promotion_reason": last_reason if promoted_any else promo_reason_stored,
+            "roles": cur_roles,
+        }
+        reg_ok, reg_errors = validate_overlay_registry(final_reg)
+        if not reg_ok:
+            raise RuntimeError("Final overlay failed red-line validation: " + "; ".join(reg_errors))
+        return {
+            "schema_version": 1,
+            "session_mode": "loop",
+            "mode": "mock" if mock else "public-live",
+            "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "from_version": start_version,
+            "to_version": cur_version,
+            "promoted": promoted_any,
+            "decision": "PROMOTED" if promoted_any else ("ELIGIBLE_HOLD" if (last_winner_id and not auto_promote) else "NO_PROMOTION"),
+            "reason": last_reason,
+            "stop_reason": stop_val,
+            "rounds_executed": len(rounds_log),
+            "read_back_count": read_back_count,
+            "checkpoint_count": checkpoint_count,
+            "resumed_from_previous_output": resumed,
+            "max_rounds": eff_max_rounds,
+            "max_runtime_minutes": eff_max_runtime,
+            "max_tokens": eff_max_tokens,
+            "total_tokens": total_tokens_used,
+            "elapsed_minutes": elapsed,
+            "rounds_log": rounds_log,
+            "comparisons": last_comparisons,
+            "winner_id": last_winner_id,
+            "final_registry": final_reg,
+            "refreshed_outcomes": refreshed_outcomes,
+            "updated_checkpoints": updated_checkpoints,
+            "llm_calls": llm_calls,
+        }
+
+    retry_sleep = min(15.0, max(0.0, float(cooldown_seconds)))
+
+    for cycle_idx in range(1, eff_max_rounds + 1):
+        if cycle_idx > 1:
+            if time.monotonic() >= deadline - margin_sec:
+                stop_reason = "TIME_BUDGET_REACHED"
+                break
+            if total_tokens_used >= eff_max_tokens:
+                stop_reason = "TOKEN_BUDGET_REACHED"
+                break
+            # Explicit read-back of the previous cycle's output_packet.json
+            rb_text = output_path.read_text(encoding="utf-8")
+            rb_issues = verify_packet_zero_pii(output_path, rb_text)
+            if rb_issues:
+                raise RuntimeError("Read-back output packet failed zero-PII scan: " + "; ".join(rb_issues[:5]))
+            reloaded = json.loads(rb_text)
+            rb_reg = reloaded.get("final_registry")
+            if not isinstance(rb_reg, dict):
+                raise RuntimeError("Read-back output packet missing final_registry")
+            rb_ok, rb_errs = validate_overlay_registry(rb_reg)
+            if not rb_ok:
+                raise RuntimeError("Read-back registry failed red-line validation: " + "; ".join(rb_errs))
+            cur_version = str(rb_reg.get("version") or cur_version)
+            cur_roles = {r: list((rb_reg.get("roles") or {}).get(r) or []) for r in ALLOWED_ROLES}
+            read_back_count += 1
+
+        # Generator
+        raw_cands: List[Dict[str, Any]] = []
+        if mock:
+            raw_cands = _build_mock_candidates(cur_roles, verifier)
+        else:
+            cold_hint = (
+                "目前為空白基準版冷啟動，請以精簡、高創意保留（保留反直覺發散空間）的方式補強關鍵缺陷，避免條文過度僵化。"
+                if is_empty_baseline(cur_roles)
+                else "請在前一輪勝出版本基礎上持續演化修正，針對尚未解決的缺陷、近期被拒原因或可再提升處進行改良。"
+            )
+            gen_sys = (
+                f"{NOT_TRADING_HEADER}。你是 RSI-JVG 系統的『Generator 演化設計師（Meta-Agent）』。"
+                "請根據 Verifier 缺陷與去敏案例，提出 2 組 `prompt_overlays` 候選："
+                "`cand_conservative`（外科微調）與 `cand_contrastive`（正反對比強化，務必保留創意發散自由）。"
+                f"{cold_hint}"
+                "硬紅線（違反即淘汰）：禁移除免責聲明、禁買進/賣出/加碼/減碼/目標價、禁破壞盲測物理隔離或 wild_monologue、"
+                "禁篡改 Python 加權分數/權重上限/CRITICAL 5.0 封頂、禁含 Section 4、禁角色劫持。"
+                f"限制：每組只修改 1–3 個最需要角色；每角色最多 {MAX_DIRECTIVES_PER_ROLE} 條、"
+                f"單條 ≤ {MAX_DIRECTIVE_CHARS} 字、總字數 ≤ {MAX_ROLE_TOTAL_CHARS} 字。"
+                "角色鍵名：" + ", ".join(ALLOWED_ROLES) + "。"
+                "輸出純 JSON："
+                '{"candidates":[{"id":"cand_conservative","strategy":"string","rationale":"string",'
+                '"roles":{"role_key":["完整條目陣列"]}},'
+                '{"id":"cand_contrastive","strategy":"string","rationale":"string",'
+                '"roles":{"role_key":["完整條目陣列"]}}]}。'
+            )
+            cycle_notes = _build_cycle_exploration_notes(
+                base_notes, cycle_idx, consecutive_no_promo, recent_rejects, recent_winners
+            )
+            gen_temp = round(min(0.75, 0.45 + 0.08 * consecutive_no_promo), 2)
+            gen_payload = {
+                "round": cycle_idx,
+                "current_version": cur_version,
+                "current_roles": cur_roles,
+                "verifier_report": verifier,
+                "training_cases": prioritized_cases,
+                "external_notes": cycle_notes,
+            }
+            parsed = None
+            u = None
+            gen_err: Optional[Exception] = None
+            for attempt in range(2):
+                try:
+                    parsed, u = client.generate_json(
+                        gen_sys, json.dumps(gen_payload, ensure_ascii=False), temperature=gen_temp
+                    )
+                    gen_err = None
+                    break
+                except Exception as exc:
+                    gen_err = exc
+                    if attempt == 0 and retry_sleep > 0:
+                        time.sleep(retry_sleep)
+            if gen_err is not None or parsed is None or u is None:
+                stop_reason = "API_QUOTA_OR_ERROR"
+                last_reason = "Gemini API 異常或額度受限，已安全停機並保留最後通過版本。"
+                break
+            llm_calls.append(
+                {
+                    "round": cycle_idx,
+                    "stage": "generator",
+                    "model": u.model,
+                    "prompt_tokens": u.prompt_tokens,
+                    "output_tokens": u.output_tokens,
+                    "total_tokens": u.total_tokens,
+                }
+            )
+            total_tokens_used += int(u.total_tokens or 0)
+            for idx, c in enumerate((parsed.get("candidates") or [])[:2]):
+                if isinstance(c, dict):
+                    raw_cands.append(
+                        {
+                            "id": str(c.get("id") or f"cand_{idx + 1}"),
+                            "strategy": str(c.get("strategy") or ""),
+                            "rationale": str(c.get("rationale") or ""),
+                            "roles": _merge_candidate_roles(cur_roles, c.get("roles")),
+                        }
+                    )
+
+        # Guardrail check + Blind Judge
+        comparisons: List[Dict[str, Any]] = []
+        eligible_candidates: List[Dict[str, Any]] = []
+        api_failed = False
+
+        for cand in raw_cands:
+            cid = str(cand.get("id") or "cand")
+            ok, errs = validate_overlay_registry({"schema_version": 1, "version": cur_version, "roles": cand["roles"]})
+            if not ok:
+                comparisons.append(
+                    {
+                        "candidate_id": cid,
+                        "status": "DISQUALIFIED_GUARDRAIL",
+                        "promoted_eligible": False,
+                        "reject_reasons": errs,
+                    }
+                )
+                continue
+
+            swapped = _should_swap_ab(cur_version, cid, cycle_idx)
+            policy_a = cand["roles"] if swapped else cur_roles
+            policy_b = cur_roles if swapped else cand["roles"]
+            cand_label = "Policy_A" if swapped else "Policy_B"
+            base_label = "Policy_B" if swapped else "Policy_A"
+
+            raw_eval: Optional[Dict[str, Any]] = None
+            judge_model = "deterministic-mock"
+            if mock:
+                raw_eval = {
+                    "Policy_A": _mock_score_policy(policy_a),
+                    "Policy_B": _mock_score_policy(policy_b),
+                    "reasoning": "確定性基準評分（依據缺陷預防、非科技發散空間、接地與精簡度計算）。",
+                }
+            else:
+                judge_sys = (
+                    f"{NOT_TRADING_HEADER}。你是獨立盲測的『Blind Judge 客觀裁判』。"
+                    "你會收到匿名化的兩份策略 `Policy_A` 與 `Policy_B` 與去敏案例 `eval_cases`。"
+                    "請依證據為兩份策略各打 4 維分數（0–25，鼓勵小數點 1 位）："
+                    "defect_prevention（缺陷預防）、creativity_preservation（創意保留，引導非共識探索亦加分）、"
+                    "grounding_falsifiability（官方籌碼接地與可證偽）、conciseness_non_bloat（精簡無冗言）。"
+                    "輸出純 JSON："
+                    '{"Policy_A":{"defect_prevention":0-25,"creativity_preservation":0-25,"grounding_falsifiability":0-25,"conciseness_non_bloat":0-25},'
+                    '"Policy_B":{"defect_prevention":0-25,"creativity_preservation":0-25,"grounding_falsifiability":0-25,"conciseness_non_bloat":0-25},'
+                    '"reasoning":"繁體中文簡明裁決理由"}。'
+                )
+                j_payload = {
+                    "Policy_A": policy_a,
+                    "Policy_B": policy_b,
+                    "verifier_defects": verifier.get("defects") or [],
+                    "eval_cases": prioritized_cases,
+                }
+                j_parsed = None
+                ju = None
+                judge_err: Optional[Exception] = None
+                for attempt in range(2):
+                    try:
+                        j_parsed, ju = client.generate_json(
+                            judge_sys, json.dumps(j_payload, ensure_ascii=False), temperature=0.05
+                        )
+                        judge_err = None
+                        break
+                    except Exception as exc:
+                        judge_err = exc
+                        if attempt == 0 and retry_sleep > 0:
+                            time.sleep(retry_sleep)
+                if judge_err is not None or j_parsed is None or ju is None:
+                    api_failed = True
+                    break
+                llm_calls.append(
+                    {
+                        "round": cycle_idx,
+                        "stage": "judge",
+                        "model": ju.model,
+                        "prompt_tokens": ju.prompt_tokens,
+                        "output_tokens": ju.output_tokens,
+                        "total_tokens": ju.total_tokens,
+                    }
+                )
+                total_tokens_used += int(ju.total_tokens or 0)
+                judge_model = ju.model
+                if isinstance(j_parsed.get("Policy_A"), dict) and isinstance(j_parsed.get("Policy_B"), dict):
+                    raw_eval = j_parsed
+                else:
+                    comparisons.append(
+                        {
+                            "candidate_id": cid,
+                            "judge_model": judge_model,
+                            "status": "REJECTED_INVALID_JUDGE_JSON",
+                            "promoted_eligible": False,
+                            "reject_reasons": ["Blind Judge 回傳格式無效，不予進版。"],
+                        }
+                    )
+                    continue
+
+            cand_scores = _sum_dims(raw_eval[cand_label])
+            base_scores = _sum_dims(raw_eval[base_label])
+            eligible, delta, reject_reasons = evaluate_promotion_gate(cur_roles, base_scores, cand_scores)
+            changed_roles = [r for r in ALLOWED_ROLES if list(cur_roles.get(r) or []) != list(cand["roles"].get(r) or [])]
+
+            comp = {
+                "candidate_id": cid,
+                "strategy": cand.get("strategy", ""),
+                "rationale": cand.get("rationale", ""),
+                "changed_roles": changed_roles,
+                "blind_assignment": {"candidate_was": cand_label, "baseline_was": base_label},
+                "judge_model": judge_model,
+                "baseline_scores": base_scores,
+                "candidate_scores": cand_scores,
+                "delta": delta,
+                "reasoning": str(raw_eval.get("reasoning") or ""),
+                "promoted_eligible": eligible,
+                "reject_reasons": reject_reasons,
+                "status": "ELIGIBLE" if eligible else "REJECTED_BENCHMARK",
+            }
+            comparisons.append(comp)
+            if eligible:
+                eligible_candidates.append({**comp, "roles": cand["roles"]})
+
+        if api_failed:
+            stop_reason = "API_QUOTA_OR_ERROR"
+            last_reason = "Gemini API 異常或額度受限，已安全停機並保留最後通過版本。"
+            break
+
+        winner = (
+            max(eligible_candidates, key=lambda x: (x["delta"], x["candidate_scores"]["defect_prevention"]))
+            if eligible_candidates
+            else None
+        )
+        last_comparisons = comparisons
+        promoted_this_cycle = False
+        if winner is not None:
+            last_winner_id = winner["candidate_id"]
+            if auto_promote:
+                next_ver = _format_version(_parse_version_num(cur_version) + 1)
+                cur_version = next_ver
+                cur_roles = copy.deepcopy(winner["roles"])
+                promoted_any = True
+                promoted_this_cycle = True
+                consecutive_no_promo = 0
+                recent_winners.append(f"{cur_version}:{winner['candidate_id']}(Δ{winner['delta']:+.2f})")
+                last_reason = (
+                    f"第 {cycle_idx} 輪候選 {winner['candidate_id']} 通過硬紅線與盲測 A/B（Δ {winner['delta']:+.2f}；"
+                    f"缺陷預防 {winner['baseline_scores']['defect_prevention']:.1f}→{winner['candidate_scores']['defect_prevention']:.1f}；"
+                    f"創意保留 {winner['candidate_scores']['creativity_preservation']:.1f}/25）"
+                )
+            else:
+                last_reason = f"auto_promote=false：候選 {winner['candidate_id']} 達標（Δ {winner['delta']:+.2f}）。"
+                consecutive_no_promo += 1
+        else:
+            last_winner_id = None
+            consecutive_no_promo += 1
+            first_rej = next((c.get("reject_reasons") for c in comparisons if c.get("reject_reasons")), [])
+            if first_rej:
+                recent_rejects.append("；".join(first_rej[:2]))
+            last_reason = "未進版：" + "；".join(first_rej[:3]) if first_rej else "無候選通過門檻。"
+
+        rounds_log.append(
+            {
+                "round": cycle_idx,
+                "winner_id": winner["candidate_id"] if winner else None,
+                "resulting_version": cur_version,
+                "delta": winner["delta"] if winner else None,
+                "promoted": promoted_this_cycle,
+            }
+        )
+
+        # Write output_packet.json after every cycle so the next cycle reads it back
+        interim_packet = _assemble_packet("IN_PROGRESS")
+        _write_json_atomic_zero_pii(output_path, interim_packet)
+
+        if on_checkpoint is not None and (cycle_idx % eff_checkpoint_every == 0 or promoted_this_cycle):
+            if on_checkpoint(output_path, interim_packet):
+                checkpoint_count += 1
+                interim_packet["checkpoint_count"] = checkpoint_count
+                _write_json_atomic_zero_pii(output_path, interim_packet)
+
+        if eff_no_promo_limit > 0 and consecutive_no_promo >= eff_no_promo_limit:
+            stop_reason = "EARLY_STOP_CONVERGED"
+            break
+        if total_tokens_used >= eff_max_tokens:
+            stop_reason = "TOKEN_BUDGET_REACHED"
+            break
+        if time.monotonic() >= deadline - margin_sec:
+            stop_reason = "TIME_BUDGET_REACHED"
+            break
+        if cooldown_seconds > 0 and cycle_idx < eff_max_rounds:
+            remaining = deadline - margin_sec - time.monotonic()
+            if remaining > 0:
+                time.sleep(min(float(cooldown_seconds), remaining))
+
+    final_packet = _assemble_packet(stop_reason)
+    _write_json_atomic_zero_pii(output_path, final_packet)
+    return final_packet
+
+
 def build_arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Public zero-PII RSI-JVG compute runner")
     sub = p.add_subparsers(dest="command", required=True)
@@ -770,12 +1271,27 @@ def build_arg_parser() -> argparse.ArgumentParser:
     run_p.add_argument("--auto-promote", dest="auto_promote", action="store_true", default=True)
     run_p.add_argument("--no-auto-promote", dest="auto_promote", action="store_false")
     run_p.add_argument("--mock", action="store_true")
+
+    loop_p = sub.add_parser("loop", help="Run bounded continuous output -> read-back -> refine JVG loop")
+    loop_p.add_argument("--input", required=True, help="Path to sanitized input_packet.json")
+    loop_p.add_argument("--output", required=True, help="Path to write output_packet.json")
+    loop_p.add_argument("--resume-from", default="", help="Optional previous output_packet.json to resume from")
+    loop_p.add_argument("--max-rounds", type=int, default=DEFAULT_LOOP_MAX_ROUNDS)
+    loop_p.add_argument("--max-runtime-minutes", type=float, default=MAX_RUNTIME_HARD_CAP_MINUTES)
+    loop_p.add_argument("--max-tokens", type=int, default=DEFAULT_LOOP_MAX_TOKENS)
+    loop_p.add_argument("--max-no-promo-streak", type=int, default=DEFAULT_LOOP_MAX_NO_PROMO_STREAK)
+    loop_p.add_argument("--checkpoint-every", type=int, default=DEFAULT_LOOP_CHECKPOINT_EVERY)
+    loop_p.add_argument("--cooldown-seconds", type=float, default=5.0)
+    loop_p.add_argument("--checkpoint-script", default="", help="Optional bash script called with output_path on checkpoint")
+    loop_p.add_argument("--auto-promote", dest="auto_promote", action="store_true", default=True)
+    loop_p.add_argument("--no-auto-promote", dest="auto_promote", action="store_false")
+    loop_p.add_argument("--mock", action="store_true")
     return p
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     args = build_arg_parser().parse_args(argv)
-    if args.command != "run":
+    if args.command not in {"run", "loop"}:
         return 1
 
     in_path = Path(args.input)
@@ -786,6 +1302,65 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 2
 
     packet = json.loads(in_text)
+    out_path = Path(args.output)
+
+    if args.command == "loop":
+        resume_path: Optional[Path] = Path(args.resume_from) if args.resume_from else None
+        if resume_path is not None and resume_path.exists():
+            res_text = resume_path.read_text(encoding="utf-8")
+            res_issues = verify_packet_zero_pii(resume_path, res_text)
+            if res_issues:
+                print(f"FAIL: Resume packet failed zero-PII scan ({len(res_issues)} issue(s)).", file=sys.stderr)
+                return 2
+
+        ckpt_cb: Optional[Callable[[Path, Dict[str, Any]], bool]] = None
+        if args.checkpoint_script:
+            ckpt_script = str(args.checkpoint_script)
+
+            def _run_ckpt_script(path: Path, _payload: Dict[str, Any]) -> bool:
+                proc = subprocess.run(["bash", ckpt_script, str(path)], check=False)
+                return proc.returncode == 0
+
+            ckpt_cb = _run_ckpt_script
+
+        result = run_public_loop(
+            base_input_packet=packet,
+            output_path=out_path,
+            resume_from_path=resume_path,
+            max_rounds=args.max_rounds,
+            max_runtime_minutes=args.max_runtime_minutes,
+            max_tokens=args.max_tokens,
+            max_no_promo_streak=args.max_no_promo_streak,
+            checkpoint_every=args.checkpoint_every,
+            cooldown_seconds=args.cooldown_seconds,
+            auto_promote=args.auto_promote,
+            mock=args.mock,
+            on_checkpoint=ckpt_cb,
+        )
+        print(
+            json.dumps(
+                {
+                    "status": "ok",
+                    "session_mode": result["session_mode"],
+                    "from_version": result["from_version"],
+                    "to_version": result["to_version"],
+                    "decision": result["decision"],
+                    "stop_reason": result["stop_reason"],
+                    "rounds_executed": result["rounds_executed"],
+                    "read_back_count": result["read_back_count"],
+                    "total_tokens": result["total_tokens"],
+                    "max_tokens": result["max_tokens"],
+                    "elapsed_minutes": result["elapsed_minutes"],
+                    "checkpoint_count": result["checkpoint_count"],
+                    "resumed_from_previous_output": result["resumed_from_previous_output"],
+                    "updated_checkpoints": result["updated_checkpoints"],
+                    "privacy_findings": 0,
+                },
+                ensure_ascii=False,
+            )
+        )
+        return 0
+
     pkt_budget = packet.get("effective_max_runtime_minutes")
     eff_limit = min(float(args.max_runtime_minutes), MAX_RUNTIME_HARD_CAP_MINUTES)
     if isinstance(pkt_budget, (int, float)) and pkt_budget > 0:
@@ -799,7 +1374,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         mock=args.mock,
     )
 
-    out_path = Path(args.output)
     out_text = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
     out_issues = verify_packet_zero_pii(out_path, out_text)
     if out_issues:

@@ -43,6 +43,11 @@ class NotifyMessage(unittest.TestCase):
         self.assertIn("[豆花晨報推送]", msg["Subject"])
         self.assertIn("內容", msg.get_content())
 
+    def test_token_and_stop_reason(self):
+        packet = {**PACKET, "total_tokens": 123456, "max_tokens": 1500000, "stop_reason": "TOKEN_BUDGET_REACHED"}
+        text = rsi_notify.build_message(RUN, packet)
+        self.assertIn("Token 合計：123,456（上限 1,500,000）｜停止原因：TOKEN_BUDGET_REACHED", text)
+
 
 if __name__ == "__main__":
     unittest.main()
