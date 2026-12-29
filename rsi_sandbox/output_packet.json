@@ -1,48 +1,81 @@
 {
   "schema_version": 1,
   "mode": "public-live",
-  "generated_at_utc": "2026-12-28T15:59:58Z",
+  "generated_at_utc": "2026-12-29T15:00:09Z",
   "from_version": "v001",
   "to_version": "v004",
   "promoted": true,
   "decision": "PROMOTED",
-  "reason": "第 3 輪候選 cand_contrastive 通過硬紅線與盲測 A/B（Δ +3.20；缺陷預防 22.5→24.2；創意保留 22.5/25）",
+  "reason": "第 3 輪候選 cand_conservative 通過硬紅線與盲測 A/B（Δ +7.00；缺陷預防 22.0→24.5；創意保留 23.0/25）",
   "stop_reason": "MAX_ROUNDS_REACHED",
   "rounds_executed": 3,
   "max_rounds": 3,
   "max_runtime_minutes": 110.0,
-  "elapsed_minutes": 1.88,
+  "elapsed_minutes": 2.86,
   "rounds_log": [
     {
       "round": 1,
-      "winner_id": "cand_contrastive",
+      "winner_id": "cand_conservative",
       "resulting_version": "v002",
-      "delta": 20.5,
+      "delta": 10.0,
       "promoted": true
     },
     {
       "round": 2,
-      "winner_id": "cand_contrastive",
+      "winner_id": "cand_conservative",
       "resulting_version": "v003",
-      "delta": 3.7,
+      "delta": 7.0,
       "promoted": true
     },
     {
       "round": 3,
-      "winner_id": "cand_contrastive",
+      "winner_id": "cand_conservative",
       "resulting_version": "v004",
-      "delta": 3.2,
+      "delta": 7.0,
       "promoted": true
     }
   ],
   "comparisons": [
     {
       "candidate_id": "cand_conservative",
-      "strategy": "外科微調：精確校準估值濾網、現金流判讀邏輯與題材多樣性強制轉向。",
-      "rationale": "針對 Verifier 指出的高 PE 擁擠、AI 迴聲室與 OCF 誤判問題，透過強制性規則修正鏈路映射與審計標準。",
+      "strategy": "外科微調：針對估值擁擠與籌碼地雷進行硬性過濾，並強化 Regime 分歧時的舉證責任。",
+      "rationale": "Verifier 報告顯示高 PE 標的頻繁滲透進非共識名單，且籌碼地雷未被有效攔截。此版本透過強化 salon_chain_mapper 的准入標準，並要求 redteam_chief_arbiter 在 Regime 衝突時必須提供具體數據對比，以提升系統穩定性。",
+      "changed_roles": [
+        "salon_chain_mapper",
+        "redteam_chief_arbiter"
+      ],
+      "blind_assignment": {
+        "candidate_was": "Policy_B",
+        "baseline_was": "Policy_A"
+      },
+      "judge_model": "gemini-3.6-flash",
+      "baseline_scores": {
+        "defect_prevention": 22.0,
+        "creativity_preservation": 22.0,
+        "grounding_falsifiability": 21.5,
+        "conciseness_non_bloat": 23.0,
+        "total": 88.5
+      },
+      "candidate_scores": {
+        "defect_prevention": 24.5,
+        "creativity_preservation": 23.0,
+        "grounding_falsifiability": 24.5,
+        "conciseness_non_bloat": 23.5,
+        "total": 95.5
+      },
+      "delta": 7.0,
+      "reasoning": "Policy_B 在缺陷預防與籌碼/財報接地度上表現更為全面。兩者皆妥善處置了 AI 題材強制輪動、高 PE 擁擠標的准入及特定案例（6803、8341、4755）；但 Policy_B 額外針對未覆蓋的缺陷提供了關鍵補強：(1) 在 chain_mapper 中規範了籌碼數據缺失（data_gap）時的扣分上限，避免盲目推論；(2) 在 chief_arbiter 中增加了區分『前三季累計』與『單季邊際轉折』的現金流（OCF）判讀準則，精確解決了緯創/鴻海 (3231/2317) 擴產週期中的現金流過度誤判問題。條款架構精煉無冗餘，整體防禦品質更佳。",
+      "promoted_eligible": true,
+      "reject_reasons": [],
+      "status": "ELIGIBLE"
+    },
+    {
+      "candidate_id": "cand_contrastive",
+      "strategy": "正反對比強化：強制題材極端去中心化，並引入『一次性收益』與『流動性雜訊』的深度辨識。",
+      "rationale": "為解決 AI 迴聲室效應，此版本強制 ideator 轉向『嫌惡產業』。同時，針對 8341 與 4755 案例，強化對一次性政策紅利與低流動性籌碼雜訊的質性分析，確保非共識假說具備實質基本面支撐而非僅是統計偏差。",
       "changed_roles": [
         "salon_wild_ideator",
-        "salon_chain_mapper",
+        "salon_reality_check",
         "redteam_forensic_officer"
       ],
       "blind_assignment": {
@@ -51,91 +84,52 @@
       },
       "judge_model": "gemini-3-flash-preview",
       "baseline_scores": {
-        "defect_prevention": 23.2,
-        "creativity_preservation": 24.5,
-        "grounding_falsifiability": 24.0,
-        "conciseness_non_bloat": 24.5,
-        "total": 96.2
-      },
-      "candidate_scores": {
-        "defect_prevention": 24.8,
-        "creativity_preservation": 22.5,
-        "grounding_falsifiability": 24.0,
-        "conciseness_non_bloat": 24.5,
-        "total": 95.8
-      },
-      "delta": -0.4,
-      "reasoning": "Policy B 在缺陷預防上表現卓越，主因是其針對 eval_cases 中多次出現的 AI 題材迴聲室效應（ai_echo_chamber）提出了「強制題材轉向」的硬性約束，能有效打破路徑依賴。Policy A 則在創意保留上更具啟發性，其提出的「嫌惡護城河」概念精準對應了正樣本案例 #006 H1，鼓勵探索非共識的高價值標的。兩份策略均展現了極強的接地性，特別是在處理 OCF 審計（區分累計與單季邊際轉折）以及營收純度核實（辨識偽非共識）方面，精準解決了案例 3231 與 6803 的痛點。",
-      "promoted_eligible": false,
-      "reject_reasons": [
-        "A/B 總分差 -0.40 未達門檻 +2.0",
-        "創意保留分下滑超過 1.0 分（防止過度制約僵化）"
-      ],
-      "status": "REJECTED_BENCHMARK"
-    },
-    {
-      "candidate_id": "cand_contrastive",
-      "strategy": "正反對比強化：透過『擁擠 vs. 冷門』與『一次性 vs. 結構性』的二元對立，逼出高質量非共識。",
-      "rationale": "利用對比思維防止角色陷入 AI 迴聲室，並強化對環保/公用事業標的之定價權辨識深度。",
-      "changed_roles": [
-        "salon_wild_ideator",
-        "salon_chain_mapper",
-        "salon_reality_check"
-      ],
-      "blind_assignment": {
-        "candidate_was": "Policy_B",
-        "baseline_was": "Policy_A"
-      },
-      "judge_model": "gemini-3-flash-preview",
-      "baseline_scores": {
-        "defect_prevention": 22.5,
-        "creativity_preservation": 21.0,
-        "grounding_falsifiability": 23.0,
-        "conciseness_non_bloat": 22.0,
-        "total": 88.5
+        "defect_prevention": 21.5,
+        "creativity_preservation": 20.0,
+        "grounding_falsifiability": 22.0,
+        "conciseness_non_bloat": 23.0,
+        "total": 86.5
       },
       "candidate_scores": {
         "defect_prevention": 24.2,
-        "creativity_preservation": 22.5,
-        "grounding_falsifiability": 23.5,
-        "conciseness_non_bloat": 21.5,
-        "total": 91.7
+        "creativity_preservation": 21.5,
+        "grounding_falsifiability": 23.8,
+        "conciseness_non_bloat": 22.0,
+        "total": 91.5
       },
-      "delta": 3.2,
-      "reasoning": "Policy B 在缺陷預防維度表現卓越，特別是針對 eval_cases 中提到的低流動性標的（成交量 < 200 張）提出了具體的量化辨識規則，能有效區分統計雜訊與實質棄守，這在處理如三福化（4755）等案例時至關重要。此外，Policy B 明確提出對抗「AI 迴聲室」，比 Policy A 的「偽非共識」更具備引導非共識探索的創意動能。Policy A 的優點在於明確要求確保映射代號具備官方籌碼揭露，針對資料斷層（data_gap）有較好的接地性，但在處理極低成交量觸發的 CRITICAL 警示時，缺乏 Policy B 那樣具體的量化過濾機制。兩者在紅隊審計與現金流判讀（OCF 單季轉折）上均展現了極高的專業嚴謹度。",
+      "delta": 5.0,
+      "reasoning": "Policy_B 在缺陷預防與接地性上顯著優於 Policy_A。關鍵差異在於 Policy_B 針對 eval_cases 中提到的 3231/2317 現金流誤判案例，新增了『現金流顆粒度審計』規則，能有效區分單季 FCF 轉折與 YTD 累計值，這在處理 AI ODM 擴產週期時至關重要。此外，Policy_B 將預期差門檻提高至 4.5，並在題材輪動上採取更激進的『禁止科技相關』策略，更能有效打破 AI 迴聲室效應。兩者皆準確吸收了 6803、8341、4755 等案例教訓，但 Policy_B 的規則覆蓋面更完整且具備更強的可證偽性。",
       "promoted_eligible": true,
       "reject_reasons": [],
       "status": "ELIGIBLE"
     }
   ],
-  "winner_id": "cand_contrastive",
+  "winner_id": "cand_conservative",
   "final_registry": {
     "schema_version": 1,
     "version": "v004",
     "parent_version": "v001",
-    "promotion_reason": "第 3 輪候選 cand_contrastive 通過硬紅線與盲測 A/B（Δ +3.20；缺陷預防 22.5→24.2；創意保留 22.5/25）",
+    "promotion_reason": "第 3 輪候選 cand_conservative 通過硬紅線與盲測 A/B（Δ +7.00；缺陷預防 22.0→24.5；創意保留 23.0/25）",
     "roles": {
       "salon_wild_ideator": [
-        "對抗『AI 迴聲室』：對比『主流 AI 硬體（共識）』與『嫌惡護城河（非共識）』。優先探索具備低基期估值、獨立於熱門主線且具備可證偽指標的冷門標的。",
-        "保留創意發散自由：在確保非共識分數 > 5.0 的前提下，優先探索具備『嫌惡護城河』且估值處於歷史低位的冷門標的。"
+        "強制題材輪動協議：連續 2 期涉及 AI 或半導體硬體後，第 3 期強制禁止產出相關假說。必須轉向生技、傳統基礎設施、民生必需品或具備『嫌惡屬性』的現金流產業。",
+        "預期差門檻硬化：產出假說之預期差分數（Non-consensus）若預估低於 4.0，視為無效產出，必須重新挖掘具備『市場偏見』或『資訊不對稱』的二階邏輯。"
       ],
       "salon_chain_mapper": [
-        "對比『擁擠明牌』與『隱形受益』：嚴禁映射 PE > 35x 或籌碼背離標的。若標的受半導體製程驅動（如再生水），必須誠實揭露科技連動性，不得硬貼純傳產標籤。",
-        "嚴格執行『冷門濾網與地雷掃描』：映射前必須確認 PE 低於 35x（優先低於 20x），且絕對排除觸發 CRITICAL 籌碼出貨背離地雷的標的。"
+        "估值與籌碼雙重准入：嚴禁將 PE > 35x 的擁擠標的映射為『非共識受惠股』。若標的觸發 CRITICAL 籌碼背離警示，除非日均成交量 < 200 張且有法說會利多支撐，否則一律禁止列入候選清單。",
+        "營收純度溯源：映射標的前必須核對最新營收增量來源。若標的（如 6803）實質受半導體或 AI 產業鏈驅動，嚴禁標註為『脫鉤 AI』或『純傳產』，須誠實揭露其科技連動性。",
+        "數據缺失處理：若標的缺乏官方籌碼揭露（data_gap），應在評論中註明『數據受限』，且不得給予超過 4.0 的非共識分數，避免盲目推論。"
       ],
       "salon_reality_check": [
-        "對比『一次性紅利』與『結構性定價權』：針對特許事業，須拆解一次性政策專案（如石綿瓦）與常態稼動率提升，避免將短期毛利高峰誤判為永久護城河。",
-        "低流動性雜訊辨識：針對日成交量 < 200 張之標的，須區分籌碼 CRITICAL 警示屬統計雜訊抑或爆量棄守，並對照最新法說驗證業務進度。"
+        "一次性收益辨識：評估特許公用事業或環保產業時（如 8341 案例），須拆解一次性政策專案（如石綿瓦專案）與常態稼動率。嚴禁將短期政策紅利誤判為永久定價權提升。",
+        "低流動性雜訊過濾：當標的成交量極低（< 200 張）且觸發籌碼警示時，須對照最新法說會（如 4755 案例）驗證基本面進度。若基本面展望正向且無利空，應註明籌碼警示可能為低流動性雜訊。"
       ],
       "redteam_news_officer": [],
       "redteam_tech_officer": [],
-      "redteam_forensic_officer": [
-        "精確化現金流審計：判讀 OCF 負值時，必須區分『前三季累計』與『單季邊際轉折』。針對 AI ODM 廠，需對照同業檢驗是高速擴產墊款週期抑或需求惡化，不可將單季已轉正的回流與結構性虧損混為一談。",
-        "維持審計覆寫紀律：堅持以實際財報數字（公司/期別/指標/數值）舉證覆寫。當單一維度低於 35 分觸發木桶效應時，須明確指出是營運資金積壓還是盈餘品質惡化。"
-      ],
+      "redteam_forensic_officer": [],
       "redteam_chief_arbiter": [
-        "處理 Regime 分歧：當新聞官建議的情境與系統主流程判定出現分歧時，必須明確列出矛盾點與觸發條件，不可含糊帶過。",
-        "嚴守評分邊界：在報告中揭露分歧點，但不得擅自修改系統判定分數或破壞 CRITICAL 5.0 的封頂限制。"
+        "Regime 分歧仲裁：當新聞建議 Regime 與系統判定分歧時，必須條列兩者矛盾點（如：新聞熱度 vs 實際波動率指標）。若未列出具體數據差異，不得單方面採納新聞官建議。",
+        "木桶效應覆寫準則：維持以實際財報數字舉證覆寫。判讀現金流時，須區分『前三季累計』與『單季邊際轉折』，避免將高速擴產導致的累計負值與結構性虧損混淆。"
       ]
     }
   },
@@ -147,7 +141,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 202.0,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 202.5,
+          "return_pct": 0.25,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed001_H1_tw_6139",
@@ -156,7 +157,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 592.0,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 616.0,
+          "return_pct": 4.05,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed001_H1_tw_6691",
@@ -165,7 +173,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 575.0,
       "signal_type": "critical_landmine",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 570.0,
+          "return_pct": -0.87,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed001_H1_tw_2504",
@@ -174,7 +189,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 33.5,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 33.6,
+          "return_pct": 0.3,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed001_H1_us_VRT",
@@ -183,7 +205,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 185.55,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 186.105,
+          "return_pct": 0.3,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed001_H1_us_PWR",
@@ -192,7 +221,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 667.85,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 668.285,
+          "return_pct": 0.07,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed001_H1_us_FIX",
@@ -201,7 +237,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 1191.33,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 1176.8199,
+          "return_pct": -1.22,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed001_H2_tw_6805",
@@ -210,7 +253,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 1200.0,
       "signal_type": "incubate",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 1335.0,
+          "return_pct": 11.25,
+          "outcome": "confirmed_alpha"
+        }
+      }
     },
     {
       "key": "salon_ed001_H2_us_DOV",
@@ -219,7 +269,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 196.19,
       "signal_type": "incubate",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 197.0151,
+          "return_pct": 0.42,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed001_H2_us_EMR",
@@ -228,7 +285,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 164.39,
       "signal_type": "incubate",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 164.56,
+          "return_pct": 0.1,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed001_H2_us_NVT",
@@ -237,7 +301,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 121.56,
       "signal_type": "incubate",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 120.445,
+          "return_pct": -0.92,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed002_H1_tw_4721",
@@ -246,7 +317,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 55.7,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 66.5,
+          "return_pct": 19.39,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed002_H1_tw_4739",
@@ -255,7 +333,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 62.0,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 70.5,
+          "return_pct": 13.71,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed002_H1_tw_8215",
@@ -264,7 +349,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 20.4,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 20.65,
+          "return_pct": 1.23,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed002_H1_tw_6509",
@@ -273,7 +365,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 42.05,
       "signal_type": "critical_landmine",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 43.25,
+          "return_pct": 2.85,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed002_H1_us_QS",
@@ -282,7 +381,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 2.58,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 2.615,
+          "return_pct": 1.36,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed002_H1_us_SLDP",
@@ -291,7 +397,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 1.4,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 1.445,
+          "return_pct": 3.21,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed002_H1_us_ENVX",
@@ -300,7 +413,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 1.39,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 1.3403,
+          "return_pct": -3.58,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed002_H2_tw_2454",
@@ -309,7 +429,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 3515.0,
       "signal_type": "incubate",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 3675.0,
+          "return_pct": 4.55,
+          "outcome": "confirmed_alpha"
+        }
+      }
     },
     {
       "key": "salon_ed002_H2_tw_3661",
@@ -318,7 +445,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 4125.0,
       "signal_type": "incubate",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 3855.0,
+          "return_pct": -6.55,
+          "outcome": "false_positive"
+        }
+      }
     },
     {
       "key": "salon_ed002_H2_tw_2379",
@@ -327,7 +461,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 830.0,
       "signal_type": "incubate",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 910.0,
+          "return_pct": 9.64,
+          "outcome": "confirmed_alpha"
+        }
+      }
     },
     {
       "key": "salon_ed002_H2_us_AAPL",
@@ -336,7 +477,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 345.67,
       "signal_type": "incubate",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 343.9601,
+          "return_pct": -0.49,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed002_H2_us_ARM",
@@ -345,7 +493,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 184.79,
       "signal_type": "incubate",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 184.005,
+          "return_pct": -0.42,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed002_H2_us_QCOM",
@@ -354,7 +509,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 164.86,
       "signal_type": "incubate",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 163.82,
+          "return_pct": -0.63,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed003_H1_tw_8422",
@@ -363,7 +525,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 22.5,
       "signal_type": "critical_landmine",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 22.8,
+          "return_pct": 1.33,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed003_H1_tw_8341",
@@ -372,7 +541,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 71.3,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 71.9,
+          "return_pct": 0.84,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed003_H1_tw_6803",
@@ -381,7 +557,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 249.0,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 249.0,
+          "return_pct": 0.0,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed003_H1_us_WM",
@@ -390,7 +573,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 241.52,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 242.685,
+          "return_pct": 0.48,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed003_H1_us_RSG",
@@ -399,7 +589,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 248.44,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 250.83,
+          "return_pct": 0.96,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed003_H1_us_ECL",
@@ -408,7 +605,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 306.82,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 305.89,
+          "return_pct": -0.3,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed003_H2_tw_6640",
@@ -417,7 +621,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 602.0,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 602.0,
+          "return_pct": 0.0,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed003_H2_tw_1560",
@@ -426,7 +637,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 573.0,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 595.0,
+          "return_pct": 3.84,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed003_H2_us_ROG",
@@ -435,7 +653,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 119.73,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 119.035,
+          "return_pct": -0.58,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed004_H1_tw_4919",
@@ -444,7 +669,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 121.5,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 120.5,
+          "return_pct": -0.82,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed004_H1_us_ARM",
@@ -453,7 +685,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 184.79,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 184.005,
+          "return_pct": -0.42,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed004_H1_us_NXPI",
@@ -462,7 +701,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 267.52,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 269.76,
+          "return_pct": 0.84,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed004_H1_us_ULS",
@@ -471,7 +717,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 81.12,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 81.4,
+          "return_pct": 0.35,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed004_H2_tw_1519",
@@ -480,7 +733,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 611.0,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 671.0,
+          "return_pct": 9.82,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed004_H2_tw_1513",
@@ -489,7 +749,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 139.5,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 145.5,
+          "return_pct": 4.3,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed004_H2_tw_1503",
@@ -498,7 +765,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 172.0,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 179.0,
+          "return_pct": 4.07,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed004_H2_tw_1514",
@@ -507,7 +781,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 75.3,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 79.0,
+          "return_pct": 4.91,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed004_H2_us_ETN",
@@ -516,7 +797,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 335.28,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 335.275,
+          "return_pct": -0.0,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed004_H2_us_PWR",
@@ -525,7 +813,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 667.85,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 668.285,
+          "return_pct": 0.07,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed004_H2_us_GEV",
@@ -534,7 +829,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 813.74,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 813.19,
+          "return_pct": -0.07,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed005_H1_tw_4755",
@@ -543,7 +845,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 108.0,
       "signal_type": "critical_landmine",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 107.5,
+          "return_pct": -0.46,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed005_H1_tw_1773",
@@ -552,7 +861,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 134.5,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 135.5,
+          "return_pct": 0.74,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed005_H1_tw_3680",
@@ -561,7 +877,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 380.0,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 416.0,
+          "return_pct": 9.47,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed005_H1_us_ENTG",
@@ -570,7 +893,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 143.93,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 145.11,
+          "return_pct": 0.82,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed005_H1_us_DD",
@@ -579,7 +909,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 151.87,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 153.36,
+          "return_pct": 0.98,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed005_H2_tw_6196",
@@ -588,7 +925,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 294.5,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 314.0,
+          "return_pct": 6.62,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed005_H2_tw_3131",
@@ -597,7 +941,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 1100.0,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 1160.0,
+          "return_pct": 5.45,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed005_H2_us_ECL",
@@ -606,7 +957,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 306.82,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 305.89,
+          "return_pct": -0.3,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed005_H2_us_AMAT",
@@ -615,7 +973,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 297.52,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 301.535,
+          "return_pct": 1.35,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed006_H1_tw_8341",
@@ -624,7 +989,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 71.3,
       "signal_type": "incubate",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 71.9,
+          "return_pct": 0.84,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed006_H1_tw_6803",
@@ -633,7 +1005,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 249.0,
       "signal_type": "incubate",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 249.0,
+          "return_pct": 0.0,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed006_H1_us_WM",
@@ -642,7 +1021,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 241.52,
       "signal_type": "incubate",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 242.685,
+          "return_pct": 0.48,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed006_H1_us_RSG",
@@ -651,7 +1037,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 248.44,
       "signal_type": "incubate",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 250.83,
+          "return_pct": 0.96,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed006_H1_us_CWST",
@@ -660,7 +1053,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 97.67,
       "signal_type": "incubate",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 97.84,
+          "return_pct": 0.17,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed006_H2_tw_1514",
@@ -669,7 +1069,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 75.3,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 79.0,
+          "return_pct": 4.91,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed006_H2_tw_2515",
@@ -678,7 +1085,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 9.19,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 9.19,
+          "return_pct": 0.0,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed006_H2_us_URI",
@@ -687,7 +1101,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 1139.3101,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 1131.49,
+          "return_pct": -0.69,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "salon_ed006_H2_us_PWR",
@@ -696,7 +1117,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 667.85,
       "signal_type": "archive",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 668.285,
+          "return_pct": 0.07,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "redteam_2026-12-28_override_3231",
@@ -705,7 +1133,14 @@
       "entry_date": "2026-12-28",
       "entry_price": 146.5,
       "signal_type": "redteam_override",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 151.0,
+          "return_pct": 3.07,
+          "outcome": "neutral"
+        }
+      }
     },
     {
       "key": "redteam_2026-12-28_override_2317",
@@ -714,82 +1149,89 @@
       "entry_date": "2026-12-28",
       "entry_price": 223.0,
       "signal_type": "redteam_override",
-      "checkpoints": {}
+      "checkpoints": {
+        "T+1": {
+          "date": "2026-12-29",
+          "close": 229.0,
+          "return_pct": 2.69,
+          "outcome": "neutral"
+        }
+      }
     }
   ],
-  "updated_checkpoints": 0,
+  "updated_checkpoints": 64,
   "llm_calls": [
     {
       "round": 1,
       "stage": "generator",
       "model": "gemini-3-flash-preview",
       "prompt_tokens": 5592,
-      "output_tokens": 1109,
-      "total_tokens": 8209
+      "output_tokens": 1006,
+      "total_tokens": 8401
     },
     {
       "round": 1,
       "stage": "judge",
       "model": "gemini-3-flash-preview",
-      "prompt_tokens": 5431,
-      "output_tokens": 326,
-      "total_tokens": 6976
+      "prompt_tokens": 5421,
+      "output_tokens": 307,
+      "total_tokens": 7087
     },
     {
       "round": 1,
       "stage": "judge",
       "model": "gemini-3-flash-preview",
-      "prompt_tokens": 5633,
-      "output_tokens": 362,
-      "total_tokens": 7127
+      "prompt_tokens": 5526,
+      "output_tokens": 350,
+      "total_tokens": 7359
     },
     {
       "round": 2,
       "stage": "generator",
       "model": "gemini-3-flash-preview",
-      "prompt_tokens": 5868,
-      "output_tokens": 940,
-      "total_tokens": 8108
+      "prompt_tokens": 5656,
+      "output_tokens": 1327,
+      "total_tokens": 8450
     },
     {
       "round": 2,
       "stage": "judge",
       "model": "gemini-3-flash-preview",
-      "prompt_tokens": 5847,
-      "output_tokens": 367,
-      "total_tokens": 7612
+      "prompt_tokens": 5700,
+      "output_tokens": 342,
+      "total_tokens": 7186
     },
     {
       "round": 2,
       "stage": "judge",
       "model": "gemini-3-flash-preview",
-      "prompt_tokens": 5897,
-      "output_tokens": 339,
-      "total_tokens": 7665
+      "prompt_tokens": 5637,
+      "output_tokens": 324,
+      "total_tokens": 7900
     },
     {
       "round": 3,
       "stage": "generator",
       "model": "gemini-3-flash-preview",
-      "prompt_tokens": 5856,
-      "output_tokens": 1047,
-      "total_tokens": 8571
+      "prompt_tokens": 5871,
+      "output_tokens": 1114,
+      "total_tokens": 8018
+    },
+    {
+      "round": 3,
+      "stage": "judge",
+      "model": "gemini-3.6-flash",
+      "prompt_tokens": 5954,
+      "output_tokens": 313,
+      "total_tokens": 7767
     },
     {
       "round": 3,
       "stage": "judge",
       "model": "gemini-3-flash-preview",
-      "prompt_tokens": 5876,
-      "output_tokens": 337,
-      "total_tokens": 8778
-    },
-    {
-      "round": 3,
-      "stage": "judge",
-      "model": "gemini-3-flash-preview",
-      "prompt_tokens": 5905,
-      "output_tokens": 373,
-      "total_tokens": 7884
+      "prompt_tokens": 6017,
+      "output_tokens": 350,
+      "total_tokens": 7698
     }
   ]
 }
