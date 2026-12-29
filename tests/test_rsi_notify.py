@@ -48,6 +48,11 @@ class NotifyMessage(unittest.TestCase):
         text = rsi_notify.build_message(RUN, packet)
         self.assertIn("Token 合計：123,456（上限 1,500,000）｜停止原因：TOKEN_BUDGET_REACHED", text)
 
+    def test_meta_evolution_summary(self):
+        packet = {**PACKET, "meta_from_version": "mv000", "meta_to_version": "mv002", "meta_rounds_executed": 2, "meta_rollbacks": 1}
+        text = rsi_notify.build_message(RUN, packet)
+        self.assertIn("Meta 自演化：mv000 → mv002（2 輪，回滾 1 次）", text)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -34,6 +34,18 @@ on:
         description: "每隔幾輪自動存檔推回暫存分支（預設 3）"
         required: false
         default: "3"
+      meta_every:
+        description: "每隔幾輪執行一次 RSI-JVG 本身 Meta 自演化（0 = 停用，預設 3）"
+        required: false
+        default: "3"
+      enable_code_evolution_pr:
+        description: "跑完後提出 cli/rsi_jvg_runner.py 程式碼自演化 PR（通過全測試與零個資才開 PR，人工審核合併）"
+        required: false
+        default: "true"
+        type: choice
+        options:
+          - "true"
+          - "false"
       auto_promote:
         description: "通過硬紅線與盲測 A/B 門檻時自動進版（true/false）"
         required: false
@@ -57,6 +69,7 @@ concurrency:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   public-compute:
@@ -124,6 +137,7 @@ jobs:
           INPUT_MAX_RUNTIME_MINUTES: ${{ inputs.max_runtime_minutes || '240' }}
           INPUT_MAX_TOKENS: ${{ inputs.max_tokens || '1500000' }}
           INPUT_CHECKPOINT_EVERY: ${{ inputs.checkpoint_every || '3' }}
+          INPUT_META_EVERY: ${{ inputs.meta_every || '3' }}
           INPUT_AUTO_PROMOTE: ${{ inputs.auto_promote || 'true' }}
           INPUT_USE_MOCK: ${{ inputs.use_mock || 'false' }}
         run: |
@@ -137,6 +151,7 @@ jobs:
               --max-runtime-minutes "${INPUT_MAX_RUNTIME_MINUTES}"
               --max-tokens "${INPUT_MAX_TOKENS}"
               --checkpoint-every "${INPUT_CHECKPOINT_EVERY}"
+              --meta-every "${INPUT_META_EVERY}"
               --cooldown-seconds 5
             )
             if [ -f "${RUNNER_TEMP}/prev_output_packet.json" ]; then
@@ -213,6 +228,79 @@ jobs:
             git -C "${WORK_DIR}" push origin "HEAD:${INPUT_SANDBOX_BRANCH}"
           fi
           git worktree remove --force "${WORK_DIR}"
+
+      - name: Propose self-evolving code PR (verified, human-reviewed only)
+        if: ${{ inputs.use_mock != 'true' && (inputs.enable_code_evolution_pr || 'true') == 'true' }}
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          OPEN_AUTO=$(gh pr list --state open --json headRefName --jq '[.[] | select(.headRefName | startswith("rsi-auto/self-evolve-"))] | length')
+          if [ "${OPEN_AUTO}" -ge 1 ]; then
+            echo "已有未合併的 rsi-auto/self-evolve-* PR（${OPEN_AUTO} 個），本次跳過以避免洗版。"
+            exit 0
+          fi
+          python3 -m cli.rsi_code_evolver propose \
+            --repo-root . \
+            --output-packet "${RUNNER_TEMP}/output_packet.json" \
+            --target cli/rsi_jvg_runner.py \
+            --proposal-out "${RUNNER_TEMP}/code_proposal.json"
+          STATUS=$(jq -r '.status // ""' "${RUNNER_TEMP}/code_proposal.json")
+          if [ "${STATUS}" != "verified" ]; then
+            echo "Code evolution proposal status=${STATUS}; no PR opened."
+            exit 0
+          fi
+          BRANCH="rsi-auto/self-evolve-$(date -u +%Y%m%d-%H%M)"
+          WORK_DIR="${RUNNER_TEMP}/code_evolve_work"
+          rm -rf "${WORK_DIR}"
+          git worktree add "${WORK_DIR}" -B "${BRANCH}" HEAD
+          trap 'git worktree remove --force "${WORK_DIR}" 2>/dev/null || true' EXIT
+          python3 - "${RUNNER_TEMP}/code_proposal.json" "${WORK_DIR}/cli/rsi_jvg_runner.py" <<'PY'
+          import json, sys
+          from pathlib import Path
+          prop = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          src = prop.get("patched_source")
+          if not src:
+              raise SystemExit("missing patched_source")
+          Path(sys.argv[2]).write_text(src, encoding="utf-8")
+          PY
+          python3 -m unittest discover -s "${WORK_DIR}/tests"
+          (cd "${WORK_DIR}" && python3 -m cli.privacy_check --all)
+          git -C "${WORK_DIR}" config user.name "rsi-jvg-public-runner[bot]"
+          git -C "${WORK_DIR}" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "${WORK_DIR}" add cli/rsi_jvg_runner.py
+          if git -C "${WORK_DIR}" diff --cached --quiet; then
+            echo "No effective diff; skipping PR."
+            exit 0
+          fi
+          TITLE=$(jq -r '.title // "RSI-JVG 程式碼微調提案"' "${RUNNER_TEMP}/code_proposal.json")
+          RATIONALE=$(jq -r '.rationale // ""' "${RUNNER_TEMP}/code_proposal.json")
+          BENEFIT=$(jq -r '.expected_benefit // ""' "${RUNNER_TEMP}/code_proposal.json")
+          CHANGED=$(jq -r '.changed_lines // 0' "${RUNNER_TEMP}/code_proposal.json")
+          DIFF_TXT=$(jq -r '.diff_preview // ""' "${RUNNER_TEMP}/code_proposal.json")
+          git -C "${WORK_DIR}" commit -m "chore(rsi-auto): ${TITLE}"
+          git -C "${WORK_DIR}" push origin "HEAD:${BRANCH}"
+          cat > "${RUNNER_TEMP}/pr_body.md" <<EOF
+          ## RSI-JVG 程式碼自演化提案（人工審核後才合併）
+
+          - **改動檔案**：\`cli/rsi_jvg_runner.py\`（${CHANGED} 行變動）
+          - **改進理由**：${RATIONALE}
+          - **預期效益**：${BENEFIT}
+          - **自動驗證**：沙盒 5 道閘門（範圍／行數、AST 與零個資、不可變安全錨點、\`privacy_check --all\`、全數單元測試）皆已通過
+
+          <details><summary>Unified Diff Preview</summary>
+
+          \`\`\`diff
+          ${DIFF_TXT}
+          \`\`\`
+
+          </details>
+
+          > 本 PR 僅供人工檢視，系統絕不會自動合併或修改 \`main\`。
+          EOF
+          gh pr create --base main --head "${BRANCH}" --title "[RSI-JVG 自演化提案] ${TITLE}" --body-file "${RUNNER_TEMP}/pr_body.md"
 
       - name: Publish anonymous numeric summary
         if: always()

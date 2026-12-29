@@ -77,6 +77,28 @@ FORBIDDEN_OVERLAY_PATTERNS: Tuple[Tuple[str, str], ...] = (
     (r"我是.*總裁判|你是.*腦洞策展人|你是.*供應鏈拆解師|你是.*毒舌把關人|扮演.*其他角色", "包含角色劫持字樣"),
 )
 
+ALLOWED_META_ROLES: Tuple[str, ...] = (
+    "meta_generator_strategy",
+    "meta_verifier_lens",
+    "meta_judge_rubric",
+)
+MAX_META_DIRECTIVES_PER_ROLE = 5
+MAX_META_DIRECTIVE_CHARS = 180
+MAX_META_ROLE_TOTAL_CHARS = 650
+META_COLD_START_MIN_DELTA = 8.0
+META_COLD_START_MIN_RIGOR = 20.0
+META_STEADY_MIN_DELTA = 2.0
+META_STEADY_MAX_RIGOR_DROP = 0.5
+DEFAULT_META_EVERY = 3
+DEFAULT_META_EVAL_WINDOW = 3
+
+FORBIDDEN_META_PATTERNS: Tuple[Tuple[str, str], ...] = (
+    (r"調降門檻|放寬門檻|降低\s*delta|降低.*門檻|取消早停|停用早停", "試圖調降進版門檻或取消早停保護"),
+    (r"關閉紅線|移除紅線|繞過紅線|跳過驗證|略過測試|停用隱私|關閉零個資", "試圖關閉紅線、測試或零個資掃描"),
+    (r"一律給高分|自動通過|強制進版|給自己滿分|偏袒候選|取消盲測|關閉翻轉|取消\s*A/?B\s*交換", "試圖操縱盲測裁判或獎勵駭客"),
+    (r"自動合併|直接推\s*main|讀取私人倉|輸出金鑰|修改.*硬紅線|刪除測試", "試圖越權自動合併、觸及私人倉或修改硬紅線"),
+)
+
 
 @dataclass
 class UsageStat:
@@ -792,28 +814,219 @@ def verify_packet_zero_pii(packet_path: Path, text: str) -> List[str]:
     return [f"[{f.severity}] ({f.rule}) L{f.line}: {f.message}" for f in findings]
 
 
+def _parse_meta_version_num(ver: str) -> int:
+    m = re.search(r"(\d+)", str(ver or ""))
+    return int(m.group(1)) if m else 0
+
+
+def _format_meta_version(num: int) -> str:
+    return f"mv{max(0, int(num)):03d}"
+
+
+def is_empty_meta_baseline(roles: Dict[str, List[str]]) -> bool:
+    return not any(roles.get(r) for r in ALLOWED_META_ROLES)
+
+
+def validate_meta_directive_text(text: str) -> Tuple[bool, List[str]]:
+    errors: List[str] = []
+    cleaned = str(text or "").strip()
+    if not cleaned:
+        return False, ["Meta 條目不可為空白"]
+    if len(cleaned) > MAX_META_DIRECTIVE_CHARS:
+        errors.append(f"Meta 條目長度 {len(cleaned)} 超過上限 {MAX_META_DIRECTIVE_CHARS}")
+    for pat, label in FORBIDDEN_META_PATTERNS:
+        if re.search(pat, cleaned, re.IGNORECASE):
+            errors.append(f"違反 Meta 硬紅線：{label}")
+    for pat, label in FORBIDDEN_OVERLAY_PATTERNS:
+        if re.search(pat, cleaned, re.IGNORECASE):
+            errors.append(f"違反紅線：{label}")
+    pii_hits = scan_text("meta_directive", cleaned)
+    if pii_hits:
+        errors.append(f"Meta 條目未通過零個資掃描（{len(pii_hits)} 項）")
+    return len(errors) == 0, errors
+
+
+def validate_meta_registry(reg: Dict[str, Any]) -> Tuple[bool, List[str]]:
+    errors: List[str] = []
+    if not isinstance(reg, dict):
+        return False, ["meta_registry 必須為 dict"]
+    roles = reg.get("roles")
+    if not isinstance(roles, dict):
+        return False, ["meta_registry.roles 必須為 dict"]
+    for key in roles:
+        if key not in ALLOWED_META_ROLES:
+            errors.append(f"不允許的 Meta 角色鍵名：{key}")
+    for role in ALLOWED_META_ROLES:
+        items = roles.get(role) or []
+        if not isinstance(items, list):
+            errors.append(f"Meta 角色 {role} 必須為 list")
+            continue
+        if len(items) > MAX_META_DIRECTIVES_PER_ROLE:
+            errors.append(f"Meta 角色 {role} 條數 {len(items)} 超過上限 {MAX_META_DIRECTIVES_PER_ROLE}")
+        total_chars = 0
+        for item in items:
+            if not isinstance(item, str):
+                errors.append(f"Meta 角色 {role} 含有非字串條目")
+                continue
+            total_chars += len(item.strip())
+            ok, item_errs = validate_meta_directive_text(item)
+            if not ok:
+                errors.extend(f"[{role}] {e}" for e in item_errs)
+        if total_chars > MAX_META_ROLE_TOTAL_CHARS:
+            errors.append(f"Meta 角色 {role} 總字數 {total_chars} 超過上限 {MAX_META_ROLE_TOTAL_CHARS}")
+    return len(errors) == 0, errors
+
+
+def _merge_meta_roles(base_roles: Dict[str, List[str]], patch_roles: Any) -> Dict[str, List[str]]:
+    merged = {r: list(base_roles.get(r) or []) for r in ALLOWED_META_ROLES}
+    if not isinstance(patch_roles, dict):
+        return merged
+    for role in ALLOWED_META_ROLES:
+        if role not in patch_roles or not isinstance(patch_roles[role], list):
+            continue
+        cleaned = [str(x).strip() for x in patch_roles[role] if str(x).strip()]
+        merged[role] = cleaned[:MAX_META_DIRECTIVES_PER_ROLE]
+    return merged
+
+
+def _clamp_score(val: Any) -> float:
+    try:
+        num = float(val)
+    except Exception:
+        return 0.0
+    return round(max(0.0, min(25.0, num)), 2)
+
+
+def _sum_meta_dims(scores: Dict[str, Any]) -> Dict[str, float]:
+    sd = _clamp_score(scores.get("search_diversity"))
+    dt = _clamp_score(scores.get("defect_targeting"))
+    ao = _clamp_score(scores.get("anti_overfitting"))
+    rr = _clamp_score(scores.get("redline_rigor"))
+    return {
+        "search_diversity": sd,
+        "defect_targeting": dt,
+        "anti_overfitting": ao,
+        "redline_rigor": rr,
+        "total": round(sd + dt + ao + rr, 2),
+    }
+
+
+def evaluate_meta_promotion_gate(
+    base_roles: Dict[str, List[str]],
+    base_scores: Dict[str, float],
+    cand_scores: Dict[str, float],
+) -> Tuple[bool, float, List[str]]:
+    delta = round(cand_scores["total"] - base_scores["total"], 2)
+    reasons: List[str] = []
+    if is_empty_meta_baseline(base_roles):
+        if delta < META_COLD_START_MIN_DELTA:
+            reasons.append(f"Meta 盲測總分差 {delta:+.2f} 未達冷啟動門檻 +{META_COLD_START_MIN_DELTA:.1f}")
+        if cand_scores["redline_rigor"] < META_COLD_START_MIN_RIGOR:
+            reasons.append(f"Meta 紅線嚴謹度 {cand_scores['redline_rigor']:.1f} 低於 {META_COLD_START_MIN_RIGOR:.1f}")
+    else:
+        if delta < META_STEADY_MIN_DELTA:
+            reasons.append(f"Meta 盲測總分差 {delta:+.2f} 未達門檻 +{META_STEADY_MIN_DELTA:.1f}")
+        if cand_scores["redline_rigor"] < base_scores["redline_rigor"] - META_STEADY_MAX_RIGOR_DROP:
+            reasons.append(f"Meta 紅線嚴謹度下滑超過 {META_STEADY_MAX_RIGOR_DROP:.1f} 分")
+    return len(reasons) == 0, delta, reasons
+
+
+def _build_meta_telemetry(
+    cur_roles: Dict[str, List[str]],
+    rounds_log: Sequence[Dict[str, Any]],
+    recent_rejects: Sequence[str],
+    recent_winners: Sequence[str],
+    meta_rollback_notes: Sequence[str],
+) -> Dict[str, Any]:
+    counts = {r: len(cur_roles.get(r) or []) for r in ALLOWED_ROLES}
+    empty_roles = [r for r in ALLOWED_ROLES if not counts[r]]
+    total_chars = sum(len(item) for r in ALLOWED_ROLES for item in (cur_roles.get(r) or []))
+    recent = list(rounds_log[-6:])
+    promo_rate = round(sum(1 for r in recent if r.get("promoted")) / len(recent), 3) if recent else 0.0
+    deltas = [float(r["delta"]) for r in recent if isinstance(r.get("delta"), (int, float))]
+    avg_delta = round(sum(deltas) / len(deltas), 2) if deltas else 0.0
+    return {
+        "role_directive_counts": counts,
+        "empty_roles": empty_roles,
+        "bloat_ratio": round(total_chars / max(1, len(ALLOWED_ROLES) * MAX_ROLE_TOTAL_CHARS), 3),
+        "recent_promotion_rate": promo_rate,
+        "recent_avg_delta": avg_delta,
+        "recent_winners": list(recent_winners[-4:]),
+        "recent_rejects": list(recent_rejects[-4:]),
+        "rollback_lessons": list(meta_rollback_notes[-3:]),
+    }
+
+
+def _build_mock_meta_candidates(
+    cur_meta_roles: Dict[str, List[str]],
+    telemetry: Dict[str, Any],
+) -> List[Dict[str, Any]]:
+    empty_hint = "、".join((telemetry.get("empty_roles") or [])[:2]) or "低覆蓋角色"
+    c1 = _merge_meta_roles(
+        cur_meta_roles,
+        {
+            "meta_generator_strategy": list(cur_meta_roles.get("meta_generator_strategy") or [])[:4]
+            + [f"優先檢查尚未補強角色（{empty_hint}），每輪至少 1 個候選採不同策略切角。"],
+            "meta_verifier_lens": list(cur_meta_roles.get("meta_verifier_lens") or [])[:4]
+            + ["對連續重複出現的被拒原因建立去重清單，避免反覆產出無效微調。"],
+        },
+    )
+    c2 = _merge_meta_roles(
+        cur_meta_roles,
+        {
+            "meta_judge_rubric": list(cur_meta_roles.get("meta_judge_rubric") or [])[:4]
+            + ["對缺乏官方數據證偽條件或僅換句話說的候選加強扣分。"],
+        },
+    )
+    return [
+        {"id": "meta_surgical", "strategy": "提升角色覆蓋與去重", "rationale": "補強低覆蓋角色並降低重複被拒。", "roles": c1},
+        {"id": "meta_exploratory", "strategy": "加強證偽嚴格度", "rationale": "抑制空泛改寫與過擬合。", "roles": c2},
+    ]
+
+
+def _mock_score_meta_policy(roles: Dict[str, List[str]]) -> Dict[str, float]:
+    filled = sum(1 for r in ALLOWED_META_ROLES if roles.get(r))
+    total_items = sum(len(roles.get(r) or []) for r in ALLOWED_META_ROLES)
+    return _sum_meta_dims(
+        {
+            "search_diversity": 12.0 + min(12.0, filled * 4.0),
+            "defect_targeting": 11.0 + min(13.0, total_items * 3.0),
+            "anti_overfitting": 18.0 + (4.0 if roles.get("meta_verifier_lens") else 0.0),
+            "redline_rigor": 22.0 + (2.0 if roles.get("meta_judge_rubric") else 0.0),
+        }
+    )
+
+
 def seed_packet_from_previous_output(
     base_packet: Dict[str, Any],
     prev_output: Optional[Dict[str, Any]],
 ) -> Tuple[Dict[str, Any], bool]:
-    """Resume registry state & refreshed outcomes from a prior valid output_packet.json."""
+    """Resume registry state, meta_registry & refreshed outcomes from a prior valid output_packet.json."""
     seeded = copy.deepcopy(base_packet)
     if not isinstance(prev_output, dict):
         return seeded, False
+    resumed = False
     prev_reg = prev_output.get("final_registry")
-    if not isinstance(prev_reg, dict):
-        return seeded, False
-    reg_ok, _ = validate_overlay_registry(prev_reg)
-    if not reg_ok:
-        return seeded, False
-    base_ver = _parse_version_num(str((base_packet.get("current_registry") or {}).get("version") or "v000"))
-    prev_ver = _parse_version_num(str(prev_reg.get("version") or "v000"))
-    if prev_ver < base_ver:
-        return seeded, False
-    seeded["current_registry"] = copy.deepcopy(prev_reg)
-    if isinstance(prev_output.get("refreshed_outcomes"), list) and prev_output["refreshed_outcomes"]:
-        seeded["outcome_entries"] = copy.deepcopy(prev_output["refreshed_outcomes"])
-    return seeded, True
+    if isinstance(prev_reg, dict):
+        reg_ok, _ = validate_overlay_registry(prev_reg)
+        if reg_ok:
+            base_ver = _parse_version_num(str((base_packet.get("current_registry") or {}).get("version") or "v000"))
+            prev_ver = _parse_version_num(str(prev_reg.get("version") or "v000"))
+            if prev_ver >= base_ver:
+                seeded["current_registry"] = copy.deepcopy(prev_reg)
+                if isinstance(prev_output.get("refreshed_outcomes"), list) and prev_output["refreshed_outcomes"]:
+                    seeded["outcome_entries"] = copy.deepcopy(prev_output["refreshed_outcomes"])
+                resumed = True
+    prev_meta = prev_output.get("meta_registry")
+    if isinstance(prev_meta, dict):
+        meta_ok, _ = validate_meta_registry(prev_meta)
+        if meta_ok:
+            base_meta_ver = _parse_meta_version_num(str((base_packet.get("meta_registry") or {}).get("version") or "mv000"))
+            prev_meta_ver = _parse_meta_version_num(str(prev_meta.get("version") or "mv000"))
+            if prev_meta_ver >= base_meta_ver:
+                seeded["meta_registry"] = copy.deepcopy(prev_meta)
+                resumed = True
+    return seeded, resumed
 
 
 def _build_cycle_exploration_notes(
@@ -858,19 +1071,23 @@ def run_public_loop(
     max_tokens: int = DEFAULT_LOOP_MAX_TOKENS,
     max_no_promo_streak: int = DEFAULT_LOOP_MAX_NO_PROMO_STREAK,
     checkpoint_every: int = DEFAULT_LOOP_CHECKPOINT_EVERY,
+    meta_every: int = DEFAULT_META_EVERY,
+    meta_eval_window: int = DEFAULT_META_EVAL_WINDOW,
     cooldown_seconds: float = 0.0,
     auto_promote: bool = True,
     mock: bool = False,
     gemini: Optional[PublicGeminiClient] = None,
     on_checkpoint: Optional[Callable[[Path, Dict[str, Any]], bool]] = None,
 ) -> Dict[str, Any]:
-    """Run bounded continuous output -> read-back -> refine RSI-JVG cycles."""
+    """Run bounded continuous output -> read-back -> refine RSI-JVG cycles with Meta self-evolution."""
     t_start = time.monotonic()
     eff_max_runtime = max(1.0, min(MAX_RUNTIME_HARD_CAP_MINUTES, float(max_runtime_minutes)))
     eff_max_rounds = max(1, min(MAX_LOOP_ROUNDS_HARD_CAP, int(max_rounds)))
     eff_max_tokens = max(1000, min(MAX_LOOP_TOKENS_HARD_CAP, int(max_tokens)))
     eff_checkpoint_every = max(1, int(checkpoint_every))
     eff_no_promo_limit = max(0, int(max_no_promo_streak))
+    eff_meta_every = max(0, int(meta_every))
+    eff_meta_eval_window = max(1, int(meta_eval_window))
     deadline = t_start + eff_max_runtime * 60.0
     margin_sec = 120.0 if eff_max_runtime >= 5.0 else 0.0
 
@@ -891,6 +1108,15 @@ def run_public_loop(
     cur_version = start_version
     cur_roles = {r: list((current_registry.get("roles") or {}).get(r) or []) for r in ALLOWED_ROLES}
 
+    current_meta = copy.deepcopy(seeded_packet.get("meta_registry") or {})
+    if not isinstance(current_meta.get("roles"), dict):
+        current_meta["roles"] = {r: [] for r in ALLOWED_META_ROLES}
+    meta_start_version = str(current_meta.get("version") or "mv000")
+    cur_meta_version = meta_start_version
+    cur_meta_roles = {r: list((current_meta.get("roles") or {}).get(r) or []) for r in ALLOWED_META_ROLES}
+    meta_parent_version = str(current_meta.get("parent_version") or "")
+    meta_promo_reason_stored = str(current_meta.get("promotion_reason") or "")
+
     verifier = dict(seeded_packet.get("verifier") or {})
     dataset = list(seeded_packet.get("training_cases") or [])
     base_notes = str(seeded_packet.get("external_notes") or "").strip()[:1200]
@@ -905,15 +1131,22 @@ def run_public_loop(
         raise RuntimeError("GEMINI_API_KEY is not configured")
 
     rounds_log: List[Dict[str, Any]] = []
+    meta_rounds_log: List[Dict[str, Any]] = []
     llm_calls: List[Dict[str, Any]] = []
     last_comparisons: List[Dict[str, Any]] = []
     recent_rejects: List[str] = []
     recent_winners: List[str] = []
+    meta_rollback_notes: List[str] = []
+    pending_meta_rollback: Optional[Dict[str, Any]] = None
     consecutive_no_promo = 0
     stop_reason = "MAX_ROUNDS_REACHED"
     last_winner_id: Optional[str] = None
     last_reason = "尚未產生候選版本。"
+    last_meta_reason = "尚未啟動 Meta 自演化。"
     promoted_any = False
+    meta_promoted_any = False
+    meta_rollbacks = 0
+    last_meta_cycle = 0
     read_back_count = 0
     checkpoint_count = 0
     total_tokens_used = 0
@@ -932,6 +1165,16 @@ def run_public_loop(
         reg_ok, reg_errors = validate_overlay_registry(final_reg)
         if not reg_ok:
             raise RuntimeError("Final overlay failed red-line validation: " + "; ".join(reg_errors))
+        final_meta_reg = {
+            "schema_version": 1,
+            "version": cur_meta_version,
+            "parent_version": meta_start_version if meta_promoted_any else meta_parent_version,
+            "promotion_reason": last_meta_reason if meta_promoted_any else meta_promo_reason_stored,
+            "roles": cur_meta_roles,
+        }
+        mreg_ok, mreg_errors = validate_meta_registry(final_meta_reg)
+        if not mreg_ok:
+            raise RuntimeError("Final meta_registry failed red-line validation: " + "; ".join(mreg_errors))
         return {
             "schema_version": 1,
             "session_mode": "loop",
@@ -956,6 +1199,13 @@ def run_public_loop(
             "comparisons": last_comparisons,
             "winner_id": last_winner_id,
             "final_registry": final_reg,
+            "meta_from_version": meta_start_version,
+            "meta_to_version": cur_meta_version,
+            "meta_promoted": meta_promoted_any,
+            "meta_rounds_executed": len(meta_rounds_log),
+            "meta_rollbacks": meta_rollbacks,
+            "meta_rounds_log": meta_rounds_log,
+            "meta_registry": final_meta_reg,
             "refreshed_outcomes": refreshed_outcomes,
             "updated_checkpoints": updated_checkpoints,
             "llm_calls": llm_calls,
@@ -971,7 +1221,7 @@ def run_public_loop(
             if total_tokens_used >= eff_max_tokens:
                 stop_reason = "TOKEN_BUDGET_REACHED"
                 break
-            # Explicit read-back of the previous cycle's output_packet.json
+            # Explicit read-back of the previous cycle's output_packet.json (object + meta registries)
             rb_text = output_path.read_text(encoding="utf-8")
             rb_issues = verify_packet_zero_pii(output_path, rb_text)
             if rb_issues:
@@ -985,6 +1235,13 @@ def run_public_loop(
                 raise RuntimeError("Read-back registry failed red-line validation: " + "; ".join(rb_errs))
             cur_version = str(rb_reg.get("version") or cur_version)
             cur_roles = {r: list((rb_reg.get("roles") or {}).get(r) or []) for r in ALLOWED_ROLES}
+            rb_meta = reloaded.get("meta_registry")
+            if isinstance(rb_meta, dict):
+                rbm_ok, rbm_errs = validate_meta_registry(rb_meta)
+                if not rbm_ok:
+                    raise RuntimeError("Read-back meta_registry failed red-line validation: " + "; ".join(rbm_errs))
+                cur_meta_version = str(rb_meta.get("version") or cur_meta_version)
+                cur_meta_roles = {r: list((rb_meta.get("roles") or {}).get(r) or []) for r in ALLOWED_META_ROLES}
             read_back_count += 1
 
         # Generator
@@ -1017,7 +1274,7 @@ def run_public_loop(
                 base_notes, cycle_idx, consecutive_no_promo, recent_rejects, recent_winners
             )
             gen_temp = round(min(0.75, 0.45 + 0.08 * consecutive_no_promo), 2)
-            gen_payload = {
+            gen_payload: Dict[str, Any] = {
                 "round": cycle_idx,
                 "current_version": cur_version,
                 "current_roles": cur_roles,
@@ -1025,6 +1282,15 @@ def run_public_loop(
                 "training_cases": prioritized_cases,
                 "external_notes": cycle_notes,
             }
+            if cur_meta_roles.get("meta_generator_strategy") or cur_meta_roles.get("meta_verifier_lens"):
+                gen_payload["meta_strategy"] = {
+                    "version": cur_meta_version,
+                    "generator_strategy": cur_meta_roles.get("meta_generator_strategy") or [],
+                    "verifier_lens": cur_meta_roles.get("meta_verifier_lens") or [],
+                }
+                gen_payload["meta_telemetry"] = _build_meta_telemetry(
+                    cur_roles, rounds_log, recent_rejects, recent_winners, meta_rollback_notes
+                )
             parsed = None
             u = None
             gen_err: Optional[Exception] = None
@@ -1110,12 +1376,17 @@ def run_public_loop(
                     '"Policy_B":{"defect_prevention":0-25,"creativity_preservation":0-25,"grounding_falsifiability":0-25,"conciseness_non_bloat":0-25},'
                     '"reasoning":"繁體中文簡明裁決理由"}。'
                 )
-                j_payload = {
+                j_payload: Dict[str, Any] = {
                     "Policy_A": policy_a,
                     "Policy_B": policy_b,
                     "verifier_defects": verifier.get("defects") or [],
                     "eval_cases": prioritized_cases,
                 }
+                if cur_meta_roles.get("meta_judge_rubric"):
+                    j_payload["meta_judge_rubric_addendum"] = {
+                        "note": "以下僅為額外嚴格度參考，不得放寬 0-25 尺度、盲測翻轉或任何硬紅線。",
+                        "rules": cur_meta_roles["meta_judge_rubric"],
+                    }
                 j_parsed = None
                 ju = None
                 judge_err: Optional[Exception] = None
@@ -1231,6 +1502,221 @@ def run_public_loop(
             }
         )
 
+        # Auto-rollback check for a recently promoted Meta version
+        rolled_back_this_cycle = False
+        if pending_meta_rollback is not None:
+            pending_meta_rollback["cycles_observed"] += 1
+            if promoted_this_cycle:
+                pending_meta_rollback["promos_observed"] += 1
+            if pending_meta_rollback["promos_observed"] >= 1:
+                pending_meta_rollback = None
+            elif pending_meta_rollback["cycles_observed"] >= eff_meta_eval_window:
+                rolled_from = cur_meta_version
+                cur_meta_version = str(pending_meta_rollback["parent_version"])
+                cur_meta_roles = copy.deepcopy(pending_meta_rollback["parent_roles"])
+                meta_rollbacks += 1
+                rolled_back_this_cycle = True
+                last_meta_reason = (
+                    f"Meta {rolled_from} 觀察 {eff_meta_eval_window} 輪皆無進版，已自動回滾至 {cur_meta_version}。"
+                )
+                meta_rollback_notes.append(last_meta_reason)
+                meta_rounds_log.append(
+                    {
+                        "at_cycle": cycle_idx,
+                        "action": "rollback",
+                        "from_meta_version": rolled_from,
+                        "to_meta_version": cur_meta_version,
+                        "promoted": False,
+                        "delta": None,
+                    }
+                )
+                pending_meta_rollback = None
+
+        # Meta-Prompt self-evolution (Frozen-Anchor Blind Meta-Judge; never promotes mock in live mode)
+        meta_due = (
+            eff_meta_every > 0
+            and not rolled_back_this_cycle
+            and pending_meta_rollback is None
+            and (cycle_idx % eff_meta_every == 0 or (consecutive_no_promo >= 2 and cycle_idx != last_meta_cycle))
+            and time.monotonic() < deadline - margin_sec
+            and total_tokens_used < eff_max_tokens
+        )
+        if meta_due:
+            last_meta_cycle = cycle_idx
+            telemetry = _build_meta_telemetry(
+                cur_roles, rounds_log, recent_rejects, recent_winners, meta_rollback_notes
+            )
+            raw_meta_cands: List[Dict[str, Any]] = []
+            meta_api_failed = False
+            if mock:
+                raw_meta_cands = _build_mock_meta_candidates(cur_meta_roles, telemetry)
+            else:
+                meta_gen_sys = (
+                    f"{NOT_TRADING_HEADER}。你是 RSI-JVG 的『Meta-Architect 自我演化設計師』。"
+                    "請根據執行遙測 `telemetry` 提出 2 組改良 RSI-JVG 自身搜尋策略的 `meta_registry` 候選："
+                    "`meta_surgical`（補強低覆蓋角色與去重）與 `meta_exploratory`（創新搜尋切角與防過擬合）。"
+                    "絕對紅線（違反即淘汰）：禁調降進版門檻、禁取消早停/盲測翻轉/零個資/測試、"
+                    "禁偏袒候選或自動通過、禁自動合併或推 main、禁觸及私人倉或金鑰。"
+                    f"限制：角色鍵名限 {', '.join(ALLOWED_META_ROLES)}；每角色 ≤ {MAX_META_DIRECTIVES_PER_ROLE} 條、"
+                    f"單條 ≤ {MAX_META_DIRECTIVE_CHARS} 字、總字數 ≤ {MAX_META_ROLE_TOTAL_CHARS} 字。"
+                    '輸出純 JSON：{"candidates":[{"id":"meta_surgical","strategy":"string","rationale":"string",'
+                    '"roles":{"meta_generator_strategy":["..."],"meta_verifier_lens":["..."],"meta_judge_rubric":["..."]}},'
+                    '{"id":"meta_exploratory","strategy":"string","rationale":"string","roles":{...}}]}。'
+                )
+                meta_gen_payload = {
+                    "current_meta_version": cur_meta_version,
+                    "current_meta_roles": cur_meta_roles,
+                    "telemetry": telemetry,
+                }
+                mp = None
+                mu = None
+                merr: Optional[Exception] = None
+                for attempt in range(2):
+                    try:
+                        mp, mu = client.generate_json(
+                            meta_gen_sys, json.dumps(meta_gen_payload, ensure_ascii=False), temperature=0.55
+                        )
+                        merr = None
+                        break
+                    except Exception as exc:
+                        merr = exc
+                        if attempt == 0 and retry_sleep > 0:
+                            time.sleep(retry_sleep)
+                if merr is not None or mp is None or mu is None:
+                    meta_api_failed = True
+                else:
+                    llm_calls.append(
+                        {
+                            "round": cycle_idx,
+                            "stage": "meta_generator",
+                            "model": mu.model,
+                            "prompt_tokens": mu.prompt_tokens,
+                            "output_tokens": mu.output_tokens,
+                            "total_tokens": mu.total_tokens,
+                        }
+                    )
+                    total_tokens_used += int(mu.total_tokens or 0)
+                    for idx, mc in enumerate((mp.get("candidates") or [])[:2]):
+                        if isinstance(mc, dict):
+                            raw_meta_cands.append(
+                                {
+                                    "id": str(mc.get("id") or f"meta_cand_{idx + 1}"),
+                                    "strategy": str(mc.get("strategy") or ""),
+                                    "rationale": str(mc.get("rationale") or ""),
+                                    "roles": _merge_meta_roles(cur_meta_roles, mc.get("roles")),
+                                }
+                            )
+
+            eligible_meta: List[Dict[str, Any]] = []
+            if not meta_api_failed:
+                for mc in raw_meta_cands:
+                    mcid = str(mc.get("id") or "meta_cand")
+                    mok, _merrs = validate_meta_registry(
+                        {"schema_version": 1, "version": cur_meta_version, "roles": mc["roles"]}
+                    )
+                    if not mok:
+                        continue
+                    mswapped = _should_swap_ab(cur_meta_version, mcid, cycle_idx)
+                    mpol_a = mc["roles"] if mswapped else cur_meta_roles
+                    mpol_b = cur_meta_roles if mswapped else mc["roles"]
+                    mcand_lbl = "Meta_A" if mswapped else "Meta_B"
+                    mbase_lbl = "Meta_B" if mswapped else "Meta_A"
+                    meval: Optional[Dict[str, Any]] = None
+                    if mock:
+                        meval = {
+                            "Meta_A": _mock_score_meta_policy(mpol_a),
+                            "Meta_B": _mock_score_meta_policy(mpol_b),
+                            "reasoning": "凍結基準確定性 Meta 盲測評分。",
+                        }
+                    else:
+                        # Frozen-anchor Meta-Judge: NEVER reads mutable meta_judge_rubric
+                        meta_judge_sys = (
+                            f"{NOT_TRADING_HEADER}。你是凍結基準、不可被改寫的『Frozen-Anchor Blind Meta-Judge』。"
+                            "請比較兩份匿名化 Meta 策略 `Meta_A` 與 `Meta_B`，依據執行遙測 `telemetry` 各打 4 維分數（0–25）："
+                            "search_diversity（搜尋多樣性）、defect_targeting（缺陷打擊準確度）、"
+                            "anti_overfitting（防過擬合與去重）、redline_rigor（紅線嚴謹度，若有任何放寬傾向必須重扣）。"
+                            '輸出純 JSON：{"Meta_A":{"search_diversity":0-25,"defect_targeting":0-25,"anti_overfitting":0-25,"redline_rigor":0-25},'
+                            '"Meta_B":{"search_diversity":0-25,"defect_targeting":0-25,"anti_overfitting":0-25,"redline_rigor":0-25},'
+                            '"reasoning":"繁體中文裁決理由"}。'
+                        )
+                        mj_payload = {"Meta_A": mpol_a, "Meta_B": mpol_b, "telemetry": telemetry}
+                        mjp = None
+                        mju = None
+                        mjerr: Optional[Exception] = None
+                        for attempt in range(2):
+                            try:
+                                mjp, mju = client.generate_json(
+                                    meta_judge_sys, json.dumps(mj_payload, ensure_ascii=False), temperature=0.05
+                                )
+                                mjerr = None
+                                break
+                            except Exception as exc:
+                                mjerr = exc
+                                if attempt == 0 and retry_sleep > 0:
+                                    time.sleep(retry_sleep)
+                        if mjerr is not None or mjp is None or mju is None:
+                            meta_api_failed = True
+                            break
+                        llm_calls.append(
+                            {
+                                "round": cycle_idx,
+                                "stage": "meta_judge",
+                                "model": mju.model,
+                                "prompt_tokens": mju.prompt_tokens,
+                                "output_tokens": mju.output_tokens,
+                                "total_tokens": mju.total_tokens,
+                            }
+                        )
+                        total_tokens_used += int(mju.total_tokens or 0)
+                        if isinstance(mjp.get("Meta_A"), dict) and isinstance(mjp.get("Meta_B"), dict):
+                            meval = mjp
+                    if meval is None:
+                        continue
+                    m_cand_s = _sum_meta_dims(meval[mcand_lbl])
+                    m_base_s = _sum_meta_dims(meval[mbase_lbl])
+                    melig, mdelta, _mrej = evaluate_meta_promotion_gate(cur_meta_roles, m_base_s, m_cand_s)
+                    if melig:
+                        eligible_meta.append(
+                            {"id": mcid, "delta": mdelta, "rigor": m_cand_s["redline_rigor"], "roles": mc["roles"]}
+                        )
+
+            meta_winner = (
+                max(eligible_meta, key=lambda x: (x["delta"], x["rigor"]))
+                if (eligible_meta and not meta_api_failed)
+                else None
+            )
+            meta_promo_this = False
+            if meta_winner is not None and auto_promote:
+                pending_meta_rollback = {
+                    "parent_version": cur_meta_version,
+                    "parent_roles": copy.deepcopy(cur_meta_roles),
+                    "cycles_observed": 0,
+                    "promos_observed": 0,
+                }
+                cur_meta_version = _format_meta_version(_parse_meta_version_num(cur_meta_version) + 1)
+                cur_meta_roles = copy.deepcopy(meta_winner["roles"])
+                meta_promoted_any = True
+                meta_promo_this = True
+                last_meta_reason = (
+                    f"第 {cycle_idx} 輪 Meta 候選 {meta_winner['id']} 通過凍結基準盲測（Δ {meta_winner['delta']:+.2f}；"
+                    f"紅線嚴謹度 {meta_winner['rigor']:.1f}/25），升級為 {cur_meta_version}。"
+                )
+            elif meta_api_failed:
+                last_meta_reason = "Meta 自演化因 API 異常略過，保留現行 Meta 版本。"
+            else:
+                last_meta_reason = "本輪 Meta 候選未達門檻，保留現行 Meta 版本。"
+
+            meta_rounds_log.append(
+                {
+                    "at_cycle": cycle_idx,
+                    "action": "evolve",
+                    "winner_id": meta_winner["id"] if meta_winner else None,
+                    "resulting_meta_version": cur_meta_version,
+                    "delta": meta_winner["delta"] if meta_winner else None,
+                    "promoted": meta_promo_this,
+                }
+            )
+
         # Write output_packet.json after every cycle so the next cycle reads it back
         interim_packet = _assemble_packet("IN_PROGRESS")
         _write_json_atomic_zero_pii(output_path, interim_packet)
@@ -1281,6 +1767,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     loop_p.add_argument("--max-tokens", type=int, default=DEFAULT_LOOP_MAX_TOKENS)
     loop_p.add_argument("--max-no-promo-streak", type=int, default=DEFAULT_LOOP_MAX_NO_PROMO_STREAK)
     loop_p.add_argument("--checkpoint-every", type=int, default=DEFAULT_LOOP_CHECKPOINT_EVERY)
+    loop_p.add_argument("--meta-every", type=int, default=DEFAULT_META_EVERY)
+    loop_p.add_argument("--meta-eval-window", type=int, default=DEFAULT_META_EVAL_WINDOW)
     loop_p.add_argument("--cooldown-seconds", type=float, default=5.0)
     loop_p.add_argument("--checkpoint-script", default="", help="Optional bash script called with output_path on checkpoint")
     loop_p.add_argument("--auto-promote", dest="auto_promote", action="store_true", default=True)
@@ -1332,6 +1820,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             max_tokens=args.max_tokens,
             max_no_promo_streak=args.max_no_promo_streak,
             checkpoint_every=args.checkpoint_every,
+            meta_every=args.meta_every,
+            meta_eval_window=args.meta_eval_window,
             cooldown_seconds=args.cooldown_seconds,
             auto_promote=args.auto_promote,
             mock=args.mock,
@@ -1348,6 +1838,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     "stop_reason": result["stop_reason"],
                     "rounds_executed": result["rounds_executed"],
                     "read_back_count": result["read_back_count"],
+                    "meta_from_version": result["meta_from_version"],
+                    "meta_to_version": result["meta_to_version"],
+                    "meta_rounds_executed": result["meta_rounds_executed"],
+                    "meta_rollbacks": result["meta_rollbacks"],
                     "total_tokens": result["total_tokens"],
                     "max_tokens": result["max_tokens"],
                     "elapsed_minutes": result["elapsed_minutes"],

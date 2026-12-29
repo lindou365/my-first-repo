@@ -52,6 +52,11 @@ def build_message(run: dict, packet: dict | None) -> str:
             if packet.get("stop_reason"):
                 token_line += f"｜停止原因：{packet['stop_reason']}"
             lines.append(token_line)
+        if packet.get("meta_from_version") and packet.get("meta_to_version"):
+            lines.append(
+                f"- Meta 自演化：{packet['meta_from_version']} → {packet['meta_to_version']}"
+                f"（{packet.get('meta_rounds_executed', 0)} 輪，回滾 {packet.get('meta_rollbacks', 0)} 次）"
+            )
         if "deterministic-mock" in judges:
             lines.append("- 🔴 有評分失敗、改用公式打分，這次的升版不可信")
         if len(models) > 1:

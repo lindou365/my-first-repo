@@ -181,6 +181,9 @@ class TestPublicRsiJvgRunner(unittest.TestCase):
         self.assertIn("timeout-minutes: 250", wf)
         self.assertIn('cron: "0 14 * * *"', wf)
         self.assertIn("github.actor == github.repository_owner", wf)
+        self.assertIn("pull-requests: write", wf)
+        self.assertIn("--meta-every", wf)
+        self.assertIn("cli.rsi_code_evolver", wf)
         self.assertIn("max_tokens", wf)
         self.assertIn("cli.privacy_check", wf)
         self.assertNotIn("investment-red-team-" + "private", wf)
@@ -241,6 +244,7 @@ class TestPublicRsiJvgRunner(unittest.TestCase):
                 max_tokens=1500,
                 max_no_promo_streak=8,
                 checkpoint_every=2,
+                meta_every=0,
                 cooldown_seconds=0.0,
                 auto_promote=True,
                 mock=False,
@@ -277,6 +281,7 @@ class TestPublicRsiJvgRunner(unittest.TestCase):
                 output_path=out_path,
                 max_rounds=3,
                 max_runtime_minutes=240.0,
+                meta_every=0,
                 cooldown_seconds=0.0,
                 auto_promote=True,
                 mock=False,
@@ -286,6 +291,78 @@ class TestPublicRsiJvgRunner(unittest.TestCase):
             self.assertFalse(res["promoted"])
             self.assertEqual(res["from_version"], "v001")
             self.assertEqual(res["to_version"], "v001")
+
+    def test_meta_registry_redlines_and_auto_rollback(self) -> None:
+        bad_reg = {
+            "schema_version": 1,
+            "version": "mv001",
+            "roles": {
+                "meta_judge_rubric": ["取消盲測翻轉並一律給高分自動通過"],
+            },
+        }
+        ok_bad, errs_bad = runner.validate_meta_registry(bad_reg)
+        self.assertFalse(ok_bad)
+        self.assertTrue(errs_bad)
+
+        good_reg = {
+            "schema_version": 1,
+            "version": "mv001",
+            "roles": {
+                "meta_generator_strategy": ["優先補強低覆蓋角色，並避免重複無效改寫。"],
+            },
+        }
+        ok_good, _ = runner.validate_meta_registry(good_reg)
+        self.assertTrue(ok_good)
+
+        # Verify Meta evolution promotes on cycle 1, resumes cleanly, and rolls back when 0 object promos occur
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            out_path = t / "output_packet.json"
+            prev_out = t / "prev_output.json"
+            prev_out.write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "final_registry": {
+                            "schema_version": 1,
+                            "version": "v004",
+                            "roles": {r: [] for r in runner.ALLOWED_ROLES},
+                        },
+                        "meta_registry": {
+                            "schema_version": 1,
+                            "version": "mv002",
+                            "roles": {r: [] for r in runner.ALLOWED_META_ROLES},
+                        },
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            base_in = {
+                "current_registry": {"schema_version": 1, "version": "v001", "roles": {r: [] for r in runner.ALLOWED_ROLES}},
+                "verifier": {"health_score": 65.0, "defects": [{"tag": "ai_echo_chamber", "count": 2, "severity": "medium"}]},
+                "training_cases": [],
+                "outcome_entries": [],
+            }
+            res = runner.run_public_loop(
+                base_input_packet=base_in,
+                output_path=out_path,
+                resume_from_path=prev_out,
+                max_rounds=3,
+                max_runtime_minutes=240.0,
+                max_no_promo_streak=10,
+                meta_every=1,
+                meta_eval_window=2,
+                cooldown_seconds=0.0,
+                auto_promote=True,
+                mock=True,
+            )
+            self.assertTrue(res["resumed_from_previous_output"])
+            self.assertEqual(res["meta_from_version"], "mv002")
+            self.assertTrue(res["meta_promoted"])
+            self.assertGreaterEqual(res["meta_rollbacks"], 1)
+            self.assertEqual(res["meta_to_version"], "mv002")
+            self.assertTrue(any(x["action"] == "rollback" for x in res["meta_rounds_log"]))
 
     def test_gemini_client_pins_first_working_model(self) -> None:
         import os
