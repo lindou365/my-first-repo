@@ -2,22 +2,22 @@
   "schema_version": 1,
   "session_mode": "loop",
   "mode": "public-live",
-  "generated_at_utc": "2026-12-30T15:45:07Z",
+  "generated_at_utc": "2026-12-30T15:46:37Z",
   "from_version": "v007",
   "to_version": "v007",
   "promoted": false,
   "decision": "ELIGIBLE_HOLD",
-  "reason": "auto_promote=false：候選 cand_contrastive 達標（Δ +12.60）。",
-  "stop_reason": "IN_PROGRESS",
-  "rounds_executed": 3,
-  "read_back_count": 2,
-  "checkpoint_count": 0,
+  "reason": "auto_promote=false：候選 cand_contrastive 達標（Δ +7.20）。",
+  "stop_reason": "MAX_ROUNDS_REACHED",
+  "rounds_executed": 4,
+  "read_back_count": 3,
+  "checkpoint_count": 1,
   "resumed_from_previous_output": true,
   "max_rounds": 4,
   "max_runtime_minutes": 120.0,
   "max_tokens": 1500000,
-  "total_tokens": 91870,
-  "elapsed_minutes": 3.52,
+  "total_tokens": 125064,
+  "elapsed_minutes": 5.02,
   "rounds_log": [
     {
       "round": 1,
@@ -39,13 +39,20 @@
       "resulting_version": "v007",
       "delta": 12.6,
       "promoted": false
+    },
+    {
+      "round": 4,
+      "winner_id": "cand_contrastive",
+      "resulting_version": "v007",
+      "delta": 7.2,
+      "promoted": false
     }
   ],
   "comparisons": [
     {
       "candidate_id": "cand_conservative",
-      "strategy": "外科手術式精準修補：針對 PE 擁擠度與籌碼地雷進行硬性攔截，並強化公用事業的收益性質辯證。",
-      "rationale": "針對 Verifier 指出的 4 次高 PE 擁擠與 4 次地雷誤入，在映射端增設估值與籌碼雙重門檻。同時針對 8341 與 6803 案例，要求拆解一次性政策紅利與隱性科技連動，避免誤導非共識純度。",
+      "strategy": "外科手術式精準修復（Surgical Precision Fix）",
+      "rationale": "針對 Verifier 報告中高 PE 擁擠、籌碼地雷誤入、及低流動性雜訊等具體缺陷，進行角色指令微調。重點解決 8341 一次性毛利誤判與 4755 低量股籌碼誤殺問題，確保映射標的之純度與估值合理性。",
       "changed_roles": [
         "salon_chain_mapper",
         "salon_reality_check",
@@ -57,29 +64,29 @@
       },
       "judge_model": "gemini-3-flash-preview",
       "baseline_scores": {
-        "defect_prevention": 21.5,
-        "creativity_preservation": 22.0,
+        "defect_prevention": 22.5,
+        "creativity_preservation": 21.0,
         "grounding_falsifiability": 20.5,
         "conciseness_non_bloat": 23.0,
         "total": 87.0
       },
       "candidate_scores": {
-        "defect_prevention": 24.2,
-        "creativity_preservation": 21.5,
-        "grounding_falsifiability": 24.5,
-        "conciseness_non_bloat": 21.0,
-        "total": 91.2
+        "defect_prevention": 23.8,
+        "creativity_preservation": 22.0,
+        "grounding_falsifiability": 24.2,
+        "conciseness_non_bloat": 21.5,
+        "total": 91.5
       },
-      "delta": 4.2,
-      "reasoning": "Policy B 在 Policy A 的基礎上展現了更強的缺陷預防能力。針對 eval_cases 中出現的高 PE 擁擠（如 1519、1560）與一次性收益誤判（如 8341），Policy B 額外引入了『歷史 PE 分位數過濾』與『法說會具體出貨時間軸驗證』，這顯著提升了非共識假說的可證偽性。此外，Policy B 為紅隊總裁判設定了『3 倍標準差』的新聞衝擊量化門檻，有效解決了 Regime 分歧時的裁決模糊性。雖然規則略微增多，但換取的數據接地性與風險規避價值遠超其冗餘成本。",
+      "delta": 4.5,
+      "reasoning": "Policy B 顯著優於 Policy A，主因在於其將 eval_cases 中的具體教訓（如 6803 的科技連動性隱瞞、4755 的低流動性雜訊、8341 的一次性收益辨識）直接內化為可執行的審查指令，展現了極強的接地性與缺陷預防能力。相較於 Policy A 較為抽象的禁令，Policy B 針對「偽傳產標籤」與「流動性誤殺」提供了精確的判別準則。此外，Policy B 對高 PE 標的採取「標註擁擠區」而非一刀切禁止，在確保風險揭露的同時，更有效地保留了非共識探索的空間。",
       "promoted_eligible": true,
       "reject_reasons": [],
       "status": "ELIGIBLE"
     },
     {
       "candidate_id": "cand_contrastive",
-      "strategy": "正反對比強化：激進推動題材輪動，同時在紅隊端建立極其嚴苛的現金流邊際審計與新聞邏輯橋接。",
-      "rationale": "利用『嫌惡資產輪動』解決 AI 迴聲室問題。在紅隊引入現金流邊際轉折審計（解決 3231 案例），並要求新聞官量化其對 Regime 的影響力，以解決總裁判與主流程分歧的缺陷。",
+      "strategy": "正反對比強化與現金流邊際轉折（Contrastive & Marginal Cashflow）",
+      "rationale": "利用『AI 迴聲室』缺陷作為切入點，強制 ideator 進行反向思維。同時引進紅隊新聞官定義 EVENT_SHOCK 觸發條件，並修正 Forensic Officer 對 AI ODM 廠現金流的誤判，區分累計負值與單季轉正的邊際差異。",
       "changed_roles": [
         "salon_wild_ideator",
         "redteam_news_officer",
@@ -91,21 +98,21 @@
       },
       "judge_model": "gemini-3-flash-preview",
       "baseline_scores": {
-        "defect_prevention": 18.5,
-        "creativity_preservation": 20.0,
-        "grounding_falsifiability": 19.2,
-        "conciseness_non_bloat": 23.5,
-        "total": 81.2
+        "defect_prevention": 19.5,
+        "creativity_preservation": 20.8,
+        "grounding_falsifiability": 21.5,
+        "conciseness_non_bloat": 22.5,
+        "total": 84.3
       },
       "candidate_scores": {
-        "defect_prevention": 24.5,
-        "creativity_preservation": 23.5,
-        "grounding_falsifiability": 24.8,
+        "defect_prevention": 23.8,
+        "creativity_preservation": 22.5,
+        "grounding_falsifiability": 24.2,
         "conciseness_non_bloat": 21.0,
-        "total": 93.8
+        "total": 91.5
       },
-      "delta": 12.6,
-      "reasoning": "Policy_A 展現了極強的針對性，精確對沖了 eval_cases 中揭露的所有核心缺陷。在『缺陷預防』上，它針對 AI 迴聲室、高 PE 擁擠標的、以及 OCF/FCF 累計與單季的判讀誤差（如緯創案例）建立了嚴密的審計機制。在『接地性』方面，Policy_A 引入了對低流動性標的（如三福化）的雜訊過濾與法說會驗證協議，並對特許事業的一次性收益（如日友石綿瓦專案）要求拆解，這使得其產出的假說具備極高的可證偽性與實戰價值。相比之下，Policy_B 刪減了關鍵的紅隊新聞官與盈餘品質壓力測試，難以應對複雜的 Regime 背離與財報偽裝，防禦力顯著不足。",
+      "delta": 7.2,
+      "reasoning": "Policy_A 在缺陷預防與接地性上顯著優於 Policy_B。關鍵差異在於 Policy_A 完整補齊了 redteam_news_officer 的校準邏輯（VIX、美債收益率），這直接解決了 eval_cases 中提到的 Regime 分歧缺陷；而 Policy_B 該項留空，導致總裁判在仲裁時缺乏數據支撐。此外，Policy_A 在處理 AI 迴聲室問題時採用『反向週期輪動』而非 Policy_B 的『強制禁止』，在維持創意的同時更具操作彈性。兩者均準確吸收了關於 PE 紅線、OCF/FCF 邊際轉折及低流動性雜訊的教訓，但 Policy_A 對於 8341、4755 等案例的質性辯證（一次性專案 vs 常態稼動）描述更為細緻，符合客觀裁判對於高價值非共識的嚴格要求。",
       "promoted_eligible": true,
       "reject_reasons": [],
       "status": "ELIGIBLE"
@@ -145,7 +152,7 @@
   "meta_from_version": "mv001",
   "meta_to_version": "mv001",
   "meta_promoted": false,
-  "meta_rounds_executed": 2,
+  "meta_rounds_executed": 3,
   "meta_rollbacks": 0,
   "meta_rounds_log": [
     {
@@ -158,6 +165,14 @@
     },
     {
       "at_cycle": 3,
+      "action": "evolve",
+      "winner_id": null,
+      "resulting_meta_version": "mv001",
+      "delta": null,
+      "promoted": false
+    },
+    {
+      "at_cycle": 4,
       "action": "evolve",
       "winner_id": null,
       "resulting_meta_version": "mv001",
@@ -1332,6 +1347,46 @@
       "prompt_tokens": 788,
       "output_tokens": 299,
       "total_tokens": 2094
+    },
+    {
+      "round": 4,
+      "stage": "generator",
+      "model": "gemini-3-flash-preview",
+      "prompt_tokens": 6439,
+      "output_tokens": 1314,
+      "total_tokens": 9886
+    },
+    {
+      "round": 4,
+      "stage": "judge",
+      "model": "gemini-3-flash-preview",
+      "prompt_tokens": 6391,
+      "output_tokens": 329,
+      "total_tokens": 10120
+    },
+    {
+      "round": 4,
+      "stage": "judge",
+      "model": "gemini-3-flash-preview",
+      "prompt_tokens": 6438,
+      "output_tokens": 377,
+      "total_tokens": 8405
+    },
+    {
+      "round": 4,
+      "stage": "meta_generator",
+      "model": "gemini-3-flash-preview",
+      "prompt_tokens": 654,
+      "output_tokens": 653,
+      "total_tokens": 2781
+    },
+    {
+      "round": 4,
+      "stage": "meta_judge",
+      "model": "gemini-3-flash-preview",
+      "prompt_tokens": 786,
+      "output_tokens": 291,
+      "total_tokens": 2002
     }
   ]
 }
