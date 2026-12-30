@@ -59,6 +59,7 @@ DEFAULT_LOOP_MAX_TOKENS = 1_500_000
 MAX_LOOP_TOKENS_HARD_CAP = 5_000_000
 DEFAULT_LOOP_CHECKPOINT_EVERY = 3
 DEFAULT_LOOP_MAX_NO_PROMO_STREAK = 8
+DEFAULT_LOOP_COOLDOWN_SECONDS = 15.0
 COLD_START_MIN_DELTA = 10.0
 COLD_START_MIN_CREATIVITY = 20.0
 STEADY_MIN_DELTA = 2.0
@@ -1850,7 +1851,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     loop_p.add_argument("--checkpoint-every", type=int, default=DEFAULT_LOOP_CHECKPOINT_EVERY)
     loop_p.add_argument("--meta-every", type=int, default=DEFAULT_META_EVERY)
     loop_p.add_argument("--meta-eval-window", type=int, default=DEFAULT_META_EVAL_WINDOW)
-    loop_p.add_argument("--cooldown-seconds", type=float, default=5.0)
+    loop_p.add_argument("--cooldown-seconds", type=float, default=DEFAULT_LOOP_COOLDOWN_SECONDS)
     loop_p.add_argument("--checkpoint-script", default="", help="Optional bash script called with output_path on checkpoint")
     loop_p.add_argument("--auto-promote", dest="auto_promote", action="store_true", default=True)
     loop_p.add_argument("--no-auto-promote", dest="auto_promote", action="store_false")

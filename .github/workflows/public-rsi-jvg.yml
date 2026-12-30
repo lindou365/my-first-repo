@@ -38,6 +38,10 @@ on:
         description: "每隔幾輪執行一次 RSI-JVG 本身 Meta 自演化（0 = 停用，預設 3）"
         required: false
         default: "3"
+      cooldown_seconds:
+        description: "每輪運算後冷卻秒數（預設 15；遇 429 自動採指數退避與建議秒數等候）"
+        required: false
+        default: "15"
       enable_code_evolution_pr:
         description: "跑完後提出 cli/rsi_jvg_runner.py 程式碼自演化 PR（通過全測試與零個資才開 PR，人工審核合併）"
         required: false
@@ -138,6 +142,7 @@ jobs:
           INPUT_MAX_TOKENS: ${{ inputs.max_tokens || '1500000' }}
           INPUT_CHECKPOINT_EVERY: ${{ inputs.checkpoint_every || '3' }}
           INPUT_META_EVERY: ${{ inputs.meta_every || '3' }}
+          INPUT_COOLDOWN_SECONDS: ${{ inputs.cooldown_seconds || '15' }}
           INPUT_AUTO_PROMOTE: ${{ inputs.auto_promote || 'true' }}
           INPUT_USE_MOCK: ${{ inputs.use_mock || 'false' }}
         run: |
@@ -152,7 +157,7 @@ jobs:
               --max-tokens "${INPUT_MAX_TOKENS}"
               --checkpoint-every "${INPUT_CHECKPOINT_EVERY}"
               --meta-every "${INPUT_META_EVERY}"
-              --cooldown-seconds 5
+              --cooldown-seconds "${INPUT_COOLDOWN_SECONDS}"
             )
             if [ -f "${RUNNER_TEMP}/prev_output_packet.json" ]; then
               ARGS+=(--resume-from "${RUNNER_TEMP}/prev_output_packet.json")

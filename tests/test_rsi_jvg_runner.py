@@ -392,6 +392,13 @@ class TestPublicRsiJvgRunner(unittest.TestCase):
         self.assertEqual(u2.model, "m-good")
         self.assertEqual(seen, ["m-missing", "m-good", "m-good"])
 
+    def test_loop_default_cooldown_is_15_seconds(self) -> None:
+        args = runner.build_arg_parser().parse_args(["loop", "--input", "in.json", "--output", "out.json"])
+        self.assertEqual(args.cooldown_seconds, 15.0)
+        wf = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "public-rsi-jvg.yml").read_text(encoding="utf-8")
+        self.assertIn("INPUT_COOLDOWN_SECONDS: ${{ inputs.cooldown_seconds || '15' }}", wf)
+        self.assertIn('--cooldown-seconds "${INPUT_COOLDOWN_SECONDS}"', wf)
+
 
 if __name__ == "__main__":
     unittest.main()
