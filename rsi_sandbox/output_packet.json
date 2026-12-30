@@ -2,22 +2,22 @@
   "schema_version": 1,
   "session_mode": "loop",
   "mode": "public-live",
-  "generated_at_utc": "2026-12-30T06:22:55Z",
+  "generated_at_utc": "2026-12-30T06:24:10Z",
   "from_version": "v007",
   "to_version": "v007",
   "promoted": false,
   "decision": "ELIGIBLE_HOLD",
-  "reason": "auto_promote=false：候選 cand_contrastive 達標（Δ +3.80）。",
-  "stop_reason": "IN_PROGRESS",
+  "reason": "Gemini 停機：今日請求額度用完，要等額度重置（gemini-3.5-flash HTTP 429 RESOURCE_EXHAUSTED GenerateRequestsPerDayPerProjectPerModel-FreeTier）。已保留最後通過版本。",
+  "stop_reason": "API_QUOTA_OR_ERROR",
   "rounds_executed": 3,
-  "read_back_count": 2,
-  "checkpoint_count": 0,
+  "read_back_count": 3,
+  "checkpoint_count": 1,
   "resumed_from_previous_output": true,
   "max_rounds": 6,
   "max_runtime_minutes": 30.0,
   "max_tokens": 1500000,
-  "total_tokens": 89130,
-  "elapsed_minutes": 17.4,
+  "total_tokens": 107640,
+  "elapsed_minutes": 18.66,
   "rounds_log": [
     {
       "round": 1,
@@ -1315,6 +1315,22 @@
       "prompt_tokens": 653,
       "output_tokens": 594,
       "total_tokens": 3517
+    },
+    {
+      "round": 4,
+      "stage": "generator",
+      "model": "gemini-3.5-flash",
+      "prompt_tokens": 6438,
+      "output_tokens": 1016,
+      "total_tokens": 9824
+    },
+    {
+      "round": 4,
+      "stage": "judge",
+      "model": "gemini-3.5-flash",
+      "prompt_tokens": 6323,
+      "output_tokens": 296,
+      "total_tokens": 8686
     }
   ]
 }
