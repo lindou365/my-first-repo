@@ -41,6 +41,22 @@ def build_message(run: dict, packet: dict | None) -> str:
         models = sorted({c["model"] for c in packet.get("llm_calls", []) if c.get("model")})
         judges = {c.get("judge_model") for c in packet.get("comparisons", [])}
         lines.append(f"- 模型：{'、'.join(models) or '查不到'}")
+        total_tokens = packet.get("total_tokens")
+        if total_tokens is None:
+            calc_tokens = sum(int(c.get("total_tokens") or 0) for c in packet.get("llm_calls", []))
+            total_tokens = calc_tokens if calc_tokens > 0 else None
+        if total_tokens:
+            token_line = f"- Token 合計：{int(total_tokens):,}"
+            if packet.get("max_tokens"):
+                token_line += f"（上限 {int(packet['max_tokens']):,}）"
+            if packet.get("stop_reason"):
+                token_line += f"｜停止原因：{packet['stop_reason']}"
+            lines.append(token_line)
+        if packet.get("meta_from_version") and packet.get("meta_to_version"):
+            lines.append(
+                f"- Meta 自演化：{packet['meta_from_version']} → {packet['meta_to_version']}"
+                f"（{packet.get('meta_rounds_executed', 0)} 輪，回滾 {packet.get('meta_rollbacks', 0)} 次）"
+            )
         if "deterministic-mock" in judges:
             lines.append("- 🔴 有評分失敗、改用公式打分，這次的升版不可信")
         if len(models) > 1:
