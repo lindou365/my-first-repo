@@ -2,7 +2,7 @@ name: Public RSI-JVG Compute Runner (Max 4h/Day, Zero-PII)
 
 on:
   schedule:
-    # 台灣時間 (UTC+8) 每天 22:00 啟動（22:00–02:00，單日最多跑 4 小時）
+    # 台灣時間 (UTC+8) 每天 22:00 啟動，4 輪、最多 2 小時、不自動升版（配合 Gemini 免費版每日次數）
     - cron: "0 14 * * *"
   workflow_dispatch:
     inputs:
@@ -19,13 +19,13 @@ on:
           - "loop"
           - "single"
       max_rounds:
-        description: "單日最多演化輪數（排程預設 30，硬上限 100）"
+        description: "單日最多演化輪數（排程預設 4，硬上限 100）"
         required: false
-        default: "30"
+        default: "4"
       max_runtime_minutes:
         description: "單日運算時間上限（分鐘，硬上限 240＝4 小時，配合 Job 250 分鐘）"
         required: false
-        default: "240"
+        default: "120"
       max_tokens:
         description: "單日 Token 上限（避免 Gemini API 費用暴衝，預設 1500000）"
         required: false
@@ -45,7 +45,7 @@ on:
       enable_code_evolution_pr:
         description: "跑完後提出 cli/rsi_jvg_runner.py 程式碼自演化 PR（通過全測試與零個資才開 PR，人工審核合併）"
         required: false
-        default: "true"
+        default: "false"
         type: choice
         options:
           - "true"
@@ -53,7 +53,7 @@ on:
       auto_promote:
         description: "通過硬紅線與盲測 A/B 門檻時自動進版（true/false）"
         required: false
-        default: "true"
+        default: "false"
         type: choice
         options:
           - "true"
@@ -137,13 +137,13 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           INPUT_SANDBOX_BRANCH: ${{ inputs.sandbox_branch || 'rsi-sandbox/session' }}
           INPUT_MODE: ${{ inputs.mode || 'loop' }}
-          INPUT_MAX_ROUNDS: ${{ inputs.max_rounds || '30' }}
-          INPUT_MAX_RUNTIME_MINUTES: ${{ inputs.max_runtime_minutes || '240' }}
+          INPUT_MAX_ROUNDS: ${{ inputs.max_rounds || '4' }}
+          INPUT_MAX_RUNTIME_MINUTES: ${{ inputs.max_runtime_minutes || '120' }}
           INPUT_MAX_TOKENS: ${{ inputs.max_tokens || '1500000' }}
           INPUT_CHECKPOINT_EVERY: ${{ inputs.checkpoint_every || '3' }}
           INPUT_META_EVERY: ${{ inputs.meta_every || '3' }}
           INPUT_COOLDOWN_SECONDS: ${{ inputs.cooldown_seconds || '15' }}
-          INPUT_AUTO_PROMOTE: ${{ inputs.auto_promote || 'true' }}
+          INPUT_AUTO_PROMOTE: ${{ inputs.auto_promote || 'false' }}
           INPUT_USE_MOCK: ${{ inputs.use_mock || 'false' }}
         run: |
           set -euo pipefail
@@ -235,7 +235,7 @@ jobs:
           git worktree remove --force "${WORK_DIR}"
 
       - name: Propose self-evolving code PR (verified, human-reviewed only)
-        if: ${{ inputs.use_mock != 'true' && (inputs.enable_code_evolution_pr || 'true') == 'true' }}
+        if: ${{ inputs.use_mock != 'true' && (inputs.enable_code_evolution_pr || 'false') == 'true' }}
         continue-on-error: true
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
