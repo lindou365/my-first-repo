@@ -2,28 +2,28 @@
   "schema_version": 1,
   "session_mode": "loop",
   "mode": "public-live",
-  "generated_at_utc": "2026-12-30T15:46:37Z",
+  "generated_at_utc": "2026-12-31T20:53:47Z",
   "from_version": "v007",
   "to_version": "v007",
   "promoted": false,
-  "decision": "ELIGIBLE_HOLD",
-  "reason": "auto_promote=false：候選 cand_contrastive 達標（Δ +7.20）。",
-  "stop_reason": "MAX_ROUNDS_REACHED",
-  "rounds_executed": 4,
-  "read_back_count": 3,
-  "checkpoint_count": 1,
+  "decision": "NO_PROMOTION",
+  "reason": "未進版：A/B 總分差 -4.00 未達門檻 +2.0；缺陷預防分未嚴格高於現有基準版；創意保留分下滑超過 1.0 分（防止過度制約僵化）",
+  "stop_reason": "IN_PROGRESS",
+  "rounds_executed": 3,
+  "read_back_count": 2,
+  "checkpoint_count": 0,
   "resumed_from_previous_output": true,
   "max_rounds": 4,
   "max_runtime_minutes": 120.0,
   "max_tokens": 1500000,
-  "total_tokens": 125064,
-  "elapsed_minutes": 5.02,
+  "total_tokens": 88403,
+  "elapsed_minutes": 3.33,
   "rounds_log": [
     {
       "round": 1,
-      "winner_id": "cand_conservative",
+      "winner_id": "cand_contrastive",
       "resulting_version": "v007",
-      "delta": 3.5,
+      "delta": 3.7,
       "promoted": false
     },
     {
@@ -35,27 +35,20 @@
     },
     {
       "round": 3,
-      "winner_id": "cand_contrastive",
+      "winner_id": null,
       "resulting_version": "v007",
-      "delta": 12.6,
-      "promoted": false
-    },
-    {
-      "round": 4,
-      "winner_id": "cand_contrastive",
-      "resulting_version": "v007",
-      "delta": 7.2,
+      "delta": null,
       "promoted": false
     }
   ],
   "comparisons": [
     {
       "candidate_id": "cand_conservative",
-      "strategy": "外科手術式精準修復（Surgical Precision Fix）",
-      "rationale": "針對 Verifier 報告中高 PE 擁擠、籌碼地雷誤入、及低流動性雜訊等具體缺陷，進行角色指令微調。重點解決 8341 一次性毛利誤判與 4755 低量股籌碼誤殺問題，確保映射標的之純度與估值合理性。",
+      "strategy": "外科手術式修正擁擠度與題材迴聲室缺陷",
+      "rationale": "針對 Verifier 指出的高 PE 擁擠明牌（PE > 35x）與 CRITICAL 籌碼地雷入選問題，直接在映射端設定硬性過濾條件。同時針對 Ideator 連續多期陷入 AI 迴聲室的現象，強化題材輪動與非共識分數的門檻要求，並補齊總裁判對 Regime 分歧的說明義務。",
       "changed_roles": [
+        "salon_wild_ideator",
         "salon_chain_mapper",
-        "salon_reality_check",
         "redteam_chief_arbiter"
       ],
       "blind_assignment": {
@@ -64,32 +57,36 @@
       },
       "judge_model": "gemini-3-flash-preview",
       "baseline_scores": {
-        "defect_prevention": 22.5,
-        "creativity_preservation": 21.0,
-        "grounding_falsifiability": 20.5,
-        "conciseness_non_bloat": 23.0,
-        "total": 87.0
+        "defect_prevention": 24.5,
+        "creativity_preservation": 23.8,
+        "grounding_falsifiability": 24.5,
+        "conciseness_non_bloat": 21.5,
+        "total": 94.3
       },
       "candidate_scores": {
-        "defect_prevention": 23.8,
+        "defect_prevention": 21.8,
         "creativity_preservation": 22.0,
-        "grounding_falsifiability": 24.2,
-        "conciseness_non_bloat": 21.5,
-        "total": 91.5
+        "grounding_falsifiability": 23.5,
+        "conciseness_non_bloat": 23.0,
+        "total": 90.3
       },
-      "delta": 4.5,
-      "reasoning": "Policy B 顯著優於 Policy A，主因在於其將 eval_cases 中的具體教訓（如 6803 的科技連動性隱瞞、4755 的低流動性雜訊、8341 的一次性收益辨識）直接內化為可執行的審查指令，展現了極強的接地性與缺陷預防能力。相較於 Policy A 較為抽象的禁令，Policy B 針對「偽傳產標籤」與「流動性誤殺」提供了精確的判別準則。此外，Policy B 對高 PE 標的採取「標註擁擠區」而非一刀切禁止，在確保風險揭露的同時，更有效地保留了非共識探索的空間。",
-      "promoted_eligible": true,
-      "reject_reasons": [],
-      "status": "ELIGIBLE"
+      "delta": -4.0,
+      "reasoning": "Policy_A 在缺陷預防與創意保留上顯著優於 Policy_B。關鍵差異在於 Policy_A 的總裁判條款中納入了『數據恢復』與『木桶效應數據溯源』機制，這能精準解決 eval_cases 中提到的因數據缺失（如官方籌碼揭露受限）而導致的誤扣分問題，避免誤殺具備潛力的非共識標的。此外，Policy_A 在處理現金流邊際轉折（如 3231 案例）與低流動性雜訊過濾的描述更為具體，提供了明確的覆寫依據。Policy_B 雖然在精簡度上略勝一籌，但在應對複雜數據環境下的決策魯棒性不足，容易因教條化執行而抑制非共識探索。",
+      "promoted_eligible": false,
+      "reject_reasons": [
+        "A/B 總分差 -4.00 未達門檻 +2.0",
+        "缺陷預防分未嚴格高於現有基準版",
+        "創意保留分下滑超過 1.0 分（防止過度制約僵化）"
+      ],
+      "status": "REJECTED_BENCHMARK"
     },
     {
       "candidate_id": "cand_contrastive",
-      "strategy": "正反對比強化與現金流邊際轉折（Contrastive & Marginal Cashflow）",
-      "rationale": "利用『AI 迴聲室』缺陷作為切入點，強制 ideator 進行反向思維。同時引進紅隊新聞官定義 EVENT_SHOCK 觸發條件，並修正 Forensic Officer 對 AI ODM 廠現金流的誤判，區分累計負值與單季轉正的邊際差異。",
+      "strategy": "正反對比強化：深挖財報邊際轉折與質性雜訊過濾",
+      "rationale": "利用外部查證案例（緯創、日友、三福化）強化紅隊審計與現實校驗的精準度。區分『累計負值』與『單季轉折』，並對低流動性引發的籌碼偽陽性警示進行質性過濾，防止誤殺具備基本面支撐的非共識標的。",
       "changed_roles": [
         "salon_wild_ideator",
-        "redteam_news_officer",
+        "salon_reality_check",
         "redteam_forensic_officer"
       ],
       "blind_assignment": {
@@ -98,27 +95,30 @@
       },
       "judge_model": "gemini-3-flash-preview",
       "baseline_scores": {
-        "defect_prevention": 19.5,
-        "creativity_preservation": 20.8,
-        "grounding_falsifiability": 21.5,
-        "conciseness_non_bloat": 22.5,
-        "total": 84.3
+        "defect_prevention": 24.0,
+        "creativity_preservation": 21.5,
+        "grounding_falsifiability": 23.5,
+        "conciseness_non_bloat": 21.5,
+        "total": 90.5
       },
       "candidate_scores": {
-        "defect_prevention": 23.8,
+        "defect_prevention": 21.5,
         "creativity_preservation": 22.5,
-        "grounding_falsifiability": 24.2,
-        "conciseness_non_bloat": 21.0,
-        "total": 91.5
+        "grounding_falsifiability": 21.0,
+        "conciseness_non_bloat": 22.0,
+        "total": 87.0
       },
-      "delta": 7.2,
-      "reasoning": "Policy_A 在缺陷預防與接地性上顯著優於 Policy_B。關鍵差異在於 Policy_A 完整補齊了 redteam_news_officer 的校準邏輯（VIX、美債收益率），這直接解決了 eval_cases 中提到的 Regime 分歧缺陷；而 Policy_B 該項留空，導致總裁判在仲裁時缺乏數據支撐。此外，Policy_A 在處理 AI 迴聲室問題時採用『反向週期輪動』而非 Policy_B 的『強制禁止』，在維持創意的同時更具操作彈性。兩者均準確吸收了關於 PE 紅線、OCF/FCF 邊際轉折及低流動性雜訊的教訓，但 Policy_A 對於 8341、4755 等案例的質性辯證（一次性專案 vs 常態稼動）描述更為細緻，符合客觀裁判對於高價值非共識的嚴格要求。",
-      "promoted_eligible": true,
-      "reject_reasons": [],
-      "status": "ELIGIBLE"
+      "delta": -3.5,
+      "reasoning": "Policy_B 在缺陷預防上表現卓越，其提出的『連續 2 期 AI 後強制輪動』與『預期差門檻 4.5 硬化』直接針對 eval_cases 中的迴聲室效應與低預期差缺陷提供了可量化的硬約束。此外，Policy_B 在審計條款中引入具體標的（如 3231 Q3 轉正、TMAH 出貨）作為範例，顯著提升了接地性與可證偽的執行標準。Policy_A 雖然在『逆向非共識』的創意引導上較具啟發性，但對於防止擁擠明牌的約束力不如 Policy_B 的硬性指標有效。",
+      "promoted_eligible": false,
+      "reject_reasons": [
+        "A/B 總分差 -3.50 未達門檻 +2.0",
+        "缺陷預防分未嚴格高於現有基準版"
+      ],
+      "status": "REJECTED_BENCHMARK"
     }
   ],
-  "winner_id": "cand_contrastive",
+  "winner_id": null,
   "final_registry": {
     "schema_version": 1,
     "version": "v007",
@@ -152,7 +152,7 @@
   "meta_from_version": "mv001",
   "meta_to_version": "mv001",
   "meta_promoted": false,
-  "meta_rounds_executed": 3,
+  "meta_rounds_executed": 2,
   "meta_rollbacks": 0,
   "meta_rounds_log": [
     {
@@ -166,17 +166,9 @@
     {
       "at_cycle": 3,
       "action": "evolve",
-      "winner_id": null,
+      "winner_id": "meta_surgical",
       "resulting_meta_version": "mv001",
-      "delta": null,
-      "promoted": false
-    },
-    {
-      "at_cycle": 4,
-      "action": "evolve",
-      "winner_id": null,
-      "resulting_meta_version": "mv001",
-      "delta": null,
+      "delta": 12.0,
       "promoted": false
     }
   ],
@@ -1233,160 +1225,112 @@
       "stage": "generator",
       "model": "gemini-3-flash-preview",
       "prompt_tokens": 6328,
-      "output_tokens": 1369,
-      "total_tokens": 9460
+      "output_tokens": 1256,
+      "total_tokens": 8821
     },
     {
       "round": 1,
       "stage": "judge",
       "model": "gemini-3-flash-preview",
-      "prompt_tokens": 6351,
-      "output_tokens": 348,
-      "total_tokens": 8883
+      "prompt_tokens": 6298,
+      "output_tokens": 351,
+      "total_tokens": 8621
     },
     {
       "round": 1,
       "stage": "judge",
       "model": "gemini-3-flash-preview",
-      "prompt_tokens": 6340,
-      "output_tokens": 357,
-      "total_tokens": 8384
+      "prompt_tokens": 6305,
+      "output_tokens": 350,
+      "total_tokens": 8900
     },
     {
       "round": 2,
       "stage": "generator",
       "model": "gemini-3-flash-preview",
       "prompt_tokens": 6359,
-      "output_tokens": 968,
-      "total_tokens": 9236
+      "output_tokens": 1168,
+      "total_tokens": 9351
     },
     {
       "round": 2,
       "stage": "judge",
       "model": "gemini-3-flash-preview",
-      "prompt_tokens": 6326,
-      "output_tokens": 340,
-      "total_tokens": 8805
+      "prompt_tokens": 6299,
+      "output_tokens": 380,
+      "total_tokens": 8313
     },
     {
       "round": 2,
       "stage": "judge",
       "model": "gemini-3-flash-preview",
-      "prompt_tokens": 6183,
-      "output_tokens": 341,
-      "total_tokens": 7686
+      "prompt_tokens": 6274,
+      "output_tokens": 374,
+      "total_tokens": 8012
     },
     {
       "round": 2,
       "stage": "meta_generator",
       "model": "gemini-3-flash-preview",
       "prompt_tokens": 653,
-      "output_tokens": 651,
-      "total_tokens": 2390
+      "output_tokens": 654,
+      "total_tokens": 2584
     },
     {
       "round": 2,
       "stage": "meta_judge",
       "model": "gemini-3-flash-preview",
       "prompt_tokens": 782,
-      "output_tokens": 285,
-      "total_tokens": 2318
+      "output_tokens": 273,
+      "total_tokens": 2235
     },
     {
       "round": 2,
       "stage": "meta_judge",
       "model": "gemini-3-flash-preview",
-      "prompt_tokens": 769,
-      "output_tokens": 334,
-      "total_tokens": 2093
-    },
-    {
-      "round": 3,
-      "stage": "generator",
-      "model": "gemini-3-flash-preview",
-      "prompt_tokens": 6438,
-      "output_tokens": 1536,
-      "total_tokens": 9421
-    },
-    {
-      "round": 3,
-      "stage": "judge",
-      "model": "gemini-3-flash-preview",
-      "prompt_tokens": 6506,
-      "output_tokens": 325,
-      "total_tokens": 8267
-    },
-    {
-      "round": 3,
-      "stage": "judge",
-      "model": "gemini-3-flash-preview",
-      "prompt_tokens": 6510,
-      "output_tokens": 365,
-      "total_tokens": 8115
-    },
-    {
-      "round": 3,
-      "stage": "meta_generator",
-      "model": "gemini-3-flash-preview",
-      "prompt_tokens": 654,
-      "output_tokens": 657,
-      "total_tokens": 2540
-    },
-    {
-      "round": 3,
-      "stage": "meta_judge",
-      "model": "gemini-3-flash-preview",
       "prompt_tokens": 766,
-      "output_tokens": 292,
-      "total_tokens": 2178
+      "output_tokens": 290,
+      "total_tokens": 2132
+    },
+    {
+      "round": 3,
+      "stage": "generator",
+      "model": "gemini-3-flash-preview",
+      "prompt_tokens": 6438,
+      "output_tokens": 1142,
+      "total_tokens": 9172
+    },
+    {
+      "round": 3,
+      "stage": "judge",
+      "model": "gemini-3-flash-preview",
+      "prompt_tokens": 6247,
+      "output_tokens": 341,
+      "total_tokens": 8121
+    },
+    {
+      "round": 3,
+      "stage": "judge",
+      "model": "gemini-3-flash-preview",
+      "prompt_tokens": 6255,
+      "output_tokens": 317,
+      "total_tokens": 7767
+    },
+    {
+      "round": 3,
+      "stage": "meta_generator",
+      "model": "gemini-3-flash-preview",
+      "prompt_tokens": 689,
+      "output_tokens": 701,
+      "total_tokens": 2323
     },
     {
       "round": 3,
       "stage": "meta_judge",
       "model": "gemini-3-flash-preview",
-      "prompt_tokens": 788,
-      "output_tokens": 299,
-      "total_tokens": 2094
-    },
-    {
-      "round": 4,
-      "stage": "generator",
-      "model": "gemini-3-flash-preview",
-      "prompt_tokens": 6439,
-      "output_tokens": 1314,
-      "total_tokens": 9886
-    },
-    {
-      "round": 4,
-      "stage": "judge",
-      "model": "gemini-3-flash-preview",
-      "prompt_tokens": 6391,
-      "output_tokens": 329,
-      "total_tokens": 10120
-    },
-    {
-      "round": 4,
-      "stage": "judge",
-      "model": "gemini-3-flash-preview",
-      "prompt_tokens": 6438,
-      "output_tokens": 377,
-      "total_tokens": 8405
-    },
-    {
-      "round": 4,
-      "stage": "meta_generator",
-      "model": "gemini-3-flash-preview",
-      "prompt_tokens": 654,
-      "output_tokens": 653,
-      "total_tokens": 2781
-    },
-    {
-      "round": 4,
-      "stage": "meta_judge",
-      "model": "gemini-3-flash-preview",
-      "prompt_tokens": 786,
-      "output_tokens": 291,
-      "total_tokens": 2002
+      "prompt_tokens": 852,
+      "output_tokens": 316,
+      "total_tokens": 2051
     }
   ]
 }
